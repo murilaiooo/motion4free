@@ -1,6 +1,18 @@
 # Estado do Motion4Free
 
-**27/12/2026 · Candidata 0.48.0 · Código f056462 · Sem publicação**
+**27/12/2026 · 0.48.0 publicada · Código f056462 · Main 7910f4d**
+
+O responsável mesclou o PR #198 em 27/12/2026 (merge 19acbff) e a main foi publicada no Cloudflare Workers com o commit 7910f4d, que não altera código. O site respondeu HTTP 200 e o rodapé mostra `Motion4Free v0.48.0 · 7910f4d`. Uma primeira execução do smoke de produção falhou porque `EXPECTED_PUBLIC_COMMIT` recebeu 19acbff; o valor correto é o commit da main publicada (7910f4d). Na nuvem, o Linux repetiu TypeScript, 2.058 testes unitários, build de produção, auditoria de licenças e inspeção dos arquivos, todos aprovados.
+
+Continua pendente o aceite humano descrito em [Limites do aceite](../reviews/2026-12-27-qualidade-entrega.md#limites-do-aceite): uma conversa contínua com rostos em movimento, ruído e variação de volume. A publicação aconteceu antes desse teste; defeitos encontrados nele entram como correção em versão nova.
+
+## Smoke de produção
+
+Execute `PRODUCTION_SMOKE=1 EXPECTED_PUBLIC_COMMIT=<commit da main publicada> npm run e2e -- qa-production.spec.ts`. Use `git rev-parse origin/main`, inclusive quando o último commit for só de publicação.
+
+## Candidatas de 27/12/2026
+
+**27/12/2026 · Candidata 0.48.0 · Código f056462**
 
 O [relatório de qualidade](../reviews/2026-12-27-qualidade-entrega.md) registra 2.058 testes unitários, 158 cenários no Brave antes do ajuste de rede, 22 repetidos após o ajuste, três testes de modelos reais no Chromium e a inspeção dos MP4. A revisão de legendas inclui busca, correção em lote e um atalho no rascunho. Antes do merge, conferir fala contínua, sincronização labial e rostos em movimento. A publicação depende de aprovação explícita.
 
