@@ -1,5 +1,11 @@
 # Estado do Motion4Free
 
+**27/12/2026 · Candidata 0.47.3 · Código 02f99f5 · Sem publicação**
+
+O [relatório de qualidade](../reviews/2026-12-27-qualidade-entrega.md) reúne os testes com voz humana, traduções, clipes longos e 20 MP4 do Brave. Passaram 2.049 testes unitários e 157 de navegador. A bateria do Windows ignorou cinco cenários opcionais. O aceite ainda depende de material com rostos e conversa contínua.
+
+## Versões anteriores
+
 **26/12/2026 · Candidata 0.47.0 · Inclui 0.46.0 · Sem publicação**
 
 O Assistente de edição controla os pedidos de texto e a escolha de clipes. Fala e legendas controla a transcrição. As autorizações continuam independentes.
