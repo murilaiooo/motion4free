@@ -1,5 +1,27 @@
 # Qualidade do vídeo entregue | 26 e 27/12/2026
 
+## Resultado da candidata 0.48.0
+
+O código f056462 está no PR 198. Os testes locais usaram uma cópia isolada do repositório no Windows e outra em Linux. A versão pública continua inalterada.
+
+### O que chegou ao arquivo
+
+Repetimos a gravação brasileira de 11,82 s no Chromium com Whisper Base. A transcrição trouxe “O bicho principal da ciência”. Corrigimos “bicho” para “objetivo” na busca, fechamos o projeto e conferimos o texto ao reabrir. Os dois primeiros blocos no SRT e nos quadros do MP4 passaram a mostrar “O objetivo principal” e “da ciência é entender”. O segundo começa em 1,520 s. Outras omissões da transcrição continuaram na amostra. A busca exige um termo inteiro dentro de uma legenda e diferencia acentos.
+
+O MP4 a9e9d6c usa H.264, 1080 × 1920, vídeo de 9,867 s e áudio AAC de 9,920 s. A diferença de duração entre as faixas não mede sincronização labial. Sem rosto na imagem, a detecção exibiu M4F-112 e preservou a escolha “Mostrar inteiro”. Separadamente, na ed6dd14, o detector real centralizou um rosto em imagem estática deslocada. Esse teste não mede acompanhamento em movimento.
+
+### Testes de regressão
+
+No Brave para Windows, a9e9d6c passou em 158 de 163 cenários. Os cinco opcionais abrangem três testes com modelos, a geração de imagens para documentação e o teste no site público. A bateria inclui edição em lote, desfazer, refazer e conferência do SRT baixado. FFmpeg decodificou 20 MP4 sem erro. FFprobe encontrou H.264 nos 20, AAC em 18 e dois sem áudio. Foram 16 verticais 1080 × 1920, dois horizontais 1920 × 1080, um 1080 × 1350 e um quadrado 1080 × 1080. A maior diferença entre durações de áudio e vídeo foi 25,334 ms.
+
+No f056462, o TypeScript, os 2.058 testes unitários em 120 arquivos, o build de produção, a auditoria de licenças e a inspeção dos arquivos passaram. No Brave, repetimos 22 cenários de preferências, transcrição, edição, tradução e preparação do rascunho, todos aprovados. Dois opcionais ficaram fora desse recorte. Não se somam esses 22 à bateria anterior.
+
+Na primeira execução em Linux, as duas traduções falharam com M4F-319. O servidor de testes tinha os arquivos locais, mas o carregador ONNX da tradução consultava diretamente o CDN. O f056462 aplica à tradução o mesmo caminho que a transcrição usa para carregar o runtime. Repetimos os três testes opcionais com modelos reais em Chromium, com arquivos servidos no mesmo endereço do app em 127.0.0.1. Passaram Whisper Base com fala sintética em inglês e tempos por palavra (#171), M2M100 de russo para português com correção e reabertura (#172) e OPUS-MT de inglês para português (#175). A entrada das traduções usa frases de teste. No Windows, a prévia de produção com Wrangler local respondeu HTTP 200 para o app, a configuração do Whisper, a configuração do tokenizer OPUS e o carregador ONNX. Conferimos a abertura das preferências no Brave sem erro de página.
+
+O teste de desempenho de duas horas de fala excedeu 15 s durante um build concorrente. A busca agora reaproveita a distância mínima e a comparação de cada par de frases. Uma execução após essa mudança marcou 10,861 s. É um teste de regressão, sem comparação controlada de hardware ou carga.
+
+O aceite de conversa contínua e as limitações ao fim deste documento continuam válidos. Sem chaves pagas, sem GitHub Actions e sem publicação. Os resultados abaixo são históricos.
+
 ## Resultado da candidata 0.47.3
 
 Commit de código 02f99f5 no PR 198. O build de produção, a auditoria de licenças, a verificação dos arquivos e 2.049 testes unitários passaram. No Brave para Windows, a bateria completa de 162 cenários terminou com 157 aprovações, nenhuma falha e cinco testes opcionais ignorados. Três deles (Whisper, OPUS e M2M100) passaram em rodadas específicas anteriores. Os outros dois geram imagens para documentação e verificam uma publicação no domínio público.

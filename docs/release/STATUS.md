@@ -1,6 +1,8 @@
 # Estado do Motion4Free
 
-**27/12/2026 · Candidata 0.48.0 · Em validação local, sem publicação**
+**27/12/2026 · Candidata 0.48.0 · Código f056462 · Sem publicação**
+
+O [relatório de qualidade](../reviews/2026-12-27-qualidade-entrega.md) registra 2.058 testes unitários, 158 cenários no Brave antes do ajuste de rede, 22 repetidos após o ajuste, três testes de modelos reais no Chromium e a inspeção dos MP4. A revisão de legendas inclui busca, correção em lote e um atalho no rascunho. Antes do merge, conferir fala contínua, sincronização labial e rostos em movimento. A publicação depende de aprovação explícita.
 
 **27/12/2026 · Candidata 0.47.3 · Código 02f99f5 · Sem publicação**
 
