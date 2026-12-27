@@ -1,3 +1,9 @@
+## 0.47.2 | Revisão de clipes e quadros da galeria
+
+- A busca local procura títulos distintos na fala original e usa o horário quando não encontra outra frase segura.
+- Sugestões com três ou mais frases e baixa sobreposição de vocabulário entre as metades ficam para revisão. O fim de uma frase deixa de ser apresentado como garantia de que a ideia está completa.
+- A galeria usa um modo de leitura consistente ao gerar imagens de referência.
+
 ## 0.47.1 | Idioma do vídeo e tradução local
 
 - A chamada automática no fim do vídeo acompanha a fala em português ou inglês. Se não for possível escolher um idioma compatível, a edição omite a chamada automática. Chamadas personalizadas continuam com o texto da pessoa.

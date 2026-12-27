@@ -25,6 +25,11 @@ export function groundedMoment(index: TranscriptIndex, first: number, last: numb
   const start = a.start - lead * paddingScale, end = Math.min(start + limit.max, b.end + tail * paddingScale);
   // Nota profissional (gancho, emoção, conclusão, energia, ritmo, fechamento, autonomia, assunto): clip-score.ts.
   const rated = scoreSpan(words, { limit, energy: opts.energy, energyStep: opts.energyStep });
+  // A pontuação só delimita frases. Coesão lexical baixa é um sinal para revisão, não uma conclusão semântica.
+  const sentences = index.sentenceAt[bounds.last]! - index.sentenceAt[firstWord]! + 1;
+  const topicWarning = sentences >= 3 && rated.parts.assunto < 0.2
+    ? 'O começo e o fim têm poucas palavras em comum. Confira se o assunto mudou.' : null;
+  const review = topicWarning ? [...bounds.flags, topicWarning] : bounds.flags;
   const score = Math.round(Math.max(0, Math.min(100, rated.score + (source === 'ai-context' ? 3 : 0) - bounds.flags.length * 10)) * 10) / 10;
   // Busca local: o título só é calculado para os escolhidos no fim (withTitle), não para os milhares de candidatos.
   const title = lazyTitle ? '' : titleFor(index, firstWord, bounds.last, titleBounds) ?? `Trecho em ${clock(start)}`;
@@ -33,8 +38,8 @@ export function groundedMoment(index: TranscriptIndex, first: number, last: numb
     title, text, score, wordCount: words.length, breakdown: rated.parts,
     // Alerts are review prompts, not proof of a semantic defect: do NOT distort the
     // ranking by penalizing a correct negation, a condition or a comparison.
-    reasons: [...rated.reasons, ...(bounds.flags.length ? ['precisa de revisão de contexto antes de selecionar'] : []), source === 'ai-context' ? 'trecho proposto pela IA e conferido na transcrição' : 'escolhido pelas regras locais', 'nota estimada; não prevê visualizações', ...contextFlags(text).map(flag => CONTEXT_LABELS[flag])],
-    sourceEvidence: { firstWordId: a.id, lastWordId: b.id, review: bounds.flags, source },
+    reasons: [...(topicWarning ? ['possível mudança de assunto'] : []), ...rated.reasons, ...(review.length ? ['precisa de revisão de contexto antes de selecionar'] : []), source === 'ai-context' ? 'trecho proposto pela IA e conferido na transcrição' : 'escolhido pelas regras locais', 'nota estimada; não prevê visualizações', ...contextFlags(text).map(flag => CONTEXT_LABELS[flag])],
+    sourceEvidence: { firstWordId: a.id, lastWordId: b.id, review, source },
   };
 }
 
@@ -60,7 +65,7 @@ function cleanTitle(text: string): string {
  * pedaço que fica de fora não tiver palavra que muda o sentido ("não", "se", "mas", "até"…).
  * Sem nada seguro: null (quem chama usa "Trecho em 12:05").
  */
-export function titleFor(index: TranscriptIndex, first: number, last: number, titleBounds?: [number, number]): string | null {
+export function titleFor(index: TranscriptIndex, first: number, last: number, titleBounds?: [number, number], used?: ReadonlySet<string>): string | null {
   const textOf = (a: number, b: number) => index.words.slice(a, b + 1).map((word) => word.text.trim()).join(' ');
   const inside: { a: number; b: number; text: string; hook: number }[] = [];
   const from = titleBounds ? index.sentenceAt[titleBounds[0]]! : index.sentenceAt[first]!;
@@ -74,7 +79,7 @@ export function titleFor(index: TranscriptIndex, first: number, last: number, ti
     inside.push({ a, b, text, hook: hookCached(text) - 0.25 * ((a - first) / Math.max(1, last - first)) + (a === first ? 0.05 : 0) });
   }
   const ranked = inside.sort((x, y) => y.hook - x.hook);
-  const whole = ranked.find((s) => terminal(s.text) && cleanTitle(s.text).length <= TITLE_MAX && s.text.split(/\s+/).length >= 3);
+  const whole = ranked.find((s) => terminal(s.text) && cleanTitle(s.text).length <= TITLE_MAX && s.text.split(/\s+/).length >= 3 && !used?.has(plain(cleanTitle(s.text))));
   if (whole) return cleanTitle(whole.text);
   for (const s of ranked) {
     if (!terminal(s.text) && s.b !== last) continue;
@@ -83,7 +88,8 @@ export function titleFor(index: TranscriptIndex, first: number, last: number, ti
     const kept = s.text.slice(0, comma);
     const dropped = s.text.slice(comma + 1);
     if (MEANING.test(plain(dropped))) continue;
-    return `${cleanTitle(kept)}…`;
+    const title = `${cleanTitle(kept)}…`;
+    if (!used?.has(plain(title))) return title;
   }
   return null;
 }
@@ -142,11 +148,11 @@ export function rankContextualMoments(input: readonly Moment[], count: number, d
 }
 
 /** Preenche o título de um momento local que foi criado sem título (busca em vídeo longo). */
-function withTitle(index: TranscriptIndex, moment: Moment): Moment {
+function withTitle(index: TranscriptIndex, moment: Moment, used: ReadonlySet<string>): Moment {
   if (moment.title) return moment;
   const a = moment.sourceEvidence ? index.positions.get(moment.sourceEvidence.firstWordId) : undefined;
   const b = moment.sourceEvidence ? index.positions.get(moment.sourceEvidence.lastWordId) : undefined;
-  return { ...moment, title: (a !== undefined && b !== undefined ? titleFor(index, a, b) : null) ?? `Trecho em ${clock(moment.start)}` };
+  return { ...moment, title: (a !== undefined && b !== undefined ? titleFor(index, a, b, undefined, used) : null) ?? `Trecho em ${clock(moment.start)}` };
 }
 
 /** All sentence starts are explored, not only a heuristic top-N. Candidate memory is bounded. */
@@ -179,7 +185,12 @@ export function findContextualMoments(words: readonly Word[], duration: number, 
   // Filmes, séries, shows: cenas fortes sem fala também concorrem (v0.39), com nota modesta.
   if (opts.energy && opts.energyStep) pool.push(...findSoundMoments(words, duration, opts.energy, opts.energyStep, limit));
   // The old finder remains an explicit UI baseline; do not allocate its all-pairs pool on this bounded path.
-  return rankContextualMoments(pool, Math.min(MAX_MOMENTS, opts.count)).map((moment) => withTitle(index, moment));
+  const used = new Set<string>();
+  return rankContextualMoments(pool, Math.min(MAX_MOMENTS, opts.count)).map(moment => {
+    const result = withTitle(index, moment, used);
+    used.add(plain(result.title));
+    return result;
+  });
 }
 
 /** Manual curation snaps to entire indexed sentences, then re-evaluates the new bounds. */
