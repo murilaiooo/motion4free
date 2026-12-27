@@ -2,7 +2,7 @@
 
 ## Resultado da candidata 0.48.0
 
-O código f056462 está no PR 198. Os testes locais usaram uma cópia isolada do repositório no Windows e outra em Linux. A versão pública continua inalterada.
+O código f056462 entrou na main pelo PR 198 e foi publicado em 27/12/2026 no commit 7910f4d, que não altera código. Os testes locais usaram uma cópia isolada do repositório no Windows e outra em Linux. O aceite descrito em Limites do aceite ainda não foi feito.
 
 ### O que chegou ao arquivo
 
@@ -85,4 +85,4 @@ A sequência dos arquivos WAV de dev, sem a extensão, foi 10021311324523185658,
 
 ## Limites do aceite
 
-Antes de publicar, ainda é preciso conferir uma gravação contínua de conversa com rostos em movimento, ruído de fundo e variação de volume. Verifique se a boca permanece sincronizada, se o reenquadramento mantém quem fala em cena e se cada clipe preserva o sentido da fala, incluindo condições e negações. Não houve teste com chaves pagas nem publicação no domínio de produção.
+Antes de publicar, ainda é preciso conferir uma gravação contínua de conversa com rostos em movimento, ruído de fundo e variação de volume. Verifique se a boca permanece sincronizada, se o reenquadramento mantém quem fala em cena e se cada clipe preserva o sentido da fala, incluindo condições e negações. Não houve teste com chaves pagas. A 0.48.0 foi publicada antes desse aceite.
