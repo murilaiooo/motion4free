@@ -36,6 +36,12 @@ const job: ClipJob = {
 };
 
 describe('análise guardada do vídeo longo', () => {
+  it('round-trips the precision key and leaves legacy analyses unkeyed', () => {
+    const asrKey = JSON.stringify(['local', 'pt', null, null, 'precisa', 123]);
+    expect(parseClipJob(JSON.stringify({ ...job, asrKey }))?.asrKey).toBe(asrKey);
+    expect(parseClipJob(JSON.stringify(job))?.asrKey).toBeUndefined();
+  });
+
   it('salva, lê e apaga', async () => {
     const fs = memFs();
     await saveClipJob(fs, job);

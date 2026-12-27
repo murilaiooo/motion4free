@@ -125,3 +125,9 @@ describe('etapas especiais', () => {
     expect(processingStep('Montando a edição', 'montar')).toBe(3);
   });
 });
+
+it('retains the preparation time when the wizard remounts', () => {
+  const clock = new ProgressClock(() => 39000);
+  clock.update({ startedAt: 1000, label: 'Transcrevendo', fraction: 0.25 });
+  expect(clock.snapshot()?.elapsedSec).toBe(38);
+});

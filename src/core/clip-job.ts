@@ -29,6 +29,7 @@ export interface ClipJob {
   /** energia do áudio em dB (uma casa decimal), um valor a cada `energyStep` s */
   energy: number[];
   energyStep: number;
+  asrKey?: string;
   asrModel: string | null;
   warnings: { key: ErrorKey; detail: string }[];
 }
@@ -62,6 +63,7 @@ export function parseClipJob(text: string): ClipJob | null {
     silences: j.silences,
     energy: j.energy,
     energyStep: j.energyStep,
+    ...(typeof j.asrKey === 'string' ? { asrKey: j.asrKey } : {}),
     asrModel: typeof j.asrModel === 'string' ? j.asrModel : null,
     warnings,
   };

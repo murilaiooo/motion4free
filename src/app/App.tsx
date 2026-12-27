@@ -164,6 +164,7 @@ function EditorApp() {
   const [projectId, setProjectId] = useState<string | null>(null);
   useEffect(() => { setActiveAiProject(projectId); }, [projectId]);
   const [projectName, setProjectName] = useState('');
+  const [listing, setListing] = useState(!!fs);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [focusProjects, setFocusProjects] = useState(false);
@@ -246,6 +247,7 @@ function EditorApp() {
       if (cancelled) return;
       if (problem) notify(problem);
       await refreshProjects();
+      if (!cancelled) setListing(false);
       if (current && !cancelled) await openProject(current);
     })();
     return () => {
@@ -552,9 +554,18 @@ function EditorApp() {
   }
 
   async function onFile(f: File | File[], force = false, limitsChecked = false, discard = false) {
+    const files = Array.isArray(f) ? f : [f];
+    const active = prepInput.current?.files;
+    if (prepAway && !force && active && files.length === active.length && files.every((file, i) => {
+      const other = active[i]!;
+      return file.name === other.name && file.size === other.size && file.lastModified === other.lastModified;
+    })) {
+      setPrepAway(false);
+      setCreativePhase('setup');
+      return;
+    }
     setStatus({ kind: 'idle' });
     setFlash(null);
-    const files = Array.isArray(f) ? f : [f];
     if (!files.length) return;
     setImportWarn(null);
     const primary = files[0]!;
@@ -616,7 +627,8 @@ function EditorApp() {
     setNotices([]);
     setProjectId(null);
     const gen = ++prepGen.current;
-    const step = (progress: Progress) => { if (gen === prepGen.current) setStatus({ kind: 'working', progress }); };
+    const startedAt = Date.now();
+    const step = (progress: Progress) => { if (gen === prepGen.current) setStatus({ kind: 'working', progress: { ...progress, startedAt } }); };
     setPrepared(null);
     setSetupDone(false);
     setSetupReturning(hasCompletedSetup());
@@ -674,6 +686,11 @@ function EditorApp() {
     setSetupDone(false);
     const durationSec = a.plan.clips.reduce((total, clip) => total + clip.duration, 0);
     a.plan = produceFirstDraft(a.plan, { durationSec, words: a.words }, a.silences, creativeSetup).plan;
+    // A fresh landscape draft has no verified face track. Preserve the whole frame.
+    const { width, height } = a.plan.output;
+    if (a.media.width > a.media.height && width < height && a.plan.framing.mode === 'smart') {
+      a.plan = { ...a.plan, framing: { ...a.plan.framing, mode: 'fit', fill: 'blur' } };
+    }
     setFirstDraft(true);
     setCreativePhase('home');
     startProject(a, primary);
@@ -1174,6 +1191,7 @@ function EditorApp() {
           onVersions={setVersions}
           disabled={busy}
           saveState={saveState}
+          onHome={() => void closeProject()}
           onRetrySave={dirty && saveFailed && fs ? () => void saveNow() : undefined}
           asrModel={asrModel}
           initialReview={firstDraft}
@@ -1301,7 +1319,7 @@ function EditorApp() {
           !pending && (
             <div className="lp-resume" data-testid="clips-resume">
               <span>
-                Clipes de <b>{clipWork.long.file.name}</b> continuam abertos ({clipWork.items.filter((it) => it.job.kind === 'done').length} prontos).
+                Clipes de <b>{clipWork.long.file.name}</b> continuam abertos ({clipWork.items.filter((it) => it.checked).length} {clipWork.items.filter((it) => it.checked).length === 1 ? 'escolhido' : 'escolhidos'}).
               </span>
               <button className="sm primary" onClick={() => setClipView(true)} data-testid="clips-resume-open">
                 Voltar aos clipes
@@ -1319,7 +1337,7 @@ function EditorApp() {
           )
         }
         projects={
-          <ProjectsList
+          listing ? <span role="status">…</span> : <ProjectsList
             projects={projects}
             busy={busy || archiveBusy}
             onOpen={(id) => void openProject(id)}

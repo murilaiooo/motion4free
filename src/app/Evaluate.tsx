@@ -1,3 +1,4 @@
+import { decimalText } from '../i18n/locale';
 import { useState } from 'react';
 import { cleanTranscript } from '../analysis/asr-merge';
 import { planAsr } from '../analysis/asr-windows';
@@ -33,7 +34,7 @@ interface Outcome {
   notices: AppError[];
 }
 
-const pct = (x: number) => `${(x * 100).toFixed(1).replace('.', ',')}%`;
+const pct = (x: number) => `${decimalText((x * 100), 1)}%`;
 
 function Diff({ ops }: { ops: AlignOp[] }) {
   return (

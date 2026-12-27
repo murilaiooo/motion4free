@@ -64,3 +64,23 @@ test('exports even when the last piece was rounded past the end of the video (M4
   await expect(page.getByTestId('error-M4F-405')).toHaveCount(0);
   await expect(page.locator('[data-export-size="small"]')).toBeVisible();
 });
+
+test('multi-word correction updates other captions and the generated opening', async ({ page }) => {
+  await page.goto('/');
+  await pickVideos(page, FIXTURE);
+  await expect(page.getByTestId('out-duration')).toBeVisible({ timeout: 60000 });
+  const id = await page.evaluate(() => {
+    const api = (window as any).__m4f;
+    const plan = api.plan;
+    const captions = plan.captions.map((c: { text: string }, i: number) => i < 2 ? { ...c, text: 'Motion Coafe Frei,' } : c);
+    api.setPlan({ ...plan, captions, scenes: [{ id: 'opening', kind: 'kinetic-title', start: captions[0].start, end: captions[0].end, text: 'Motion Coafe Frei' }] });
+    return captions[0].id;
+  });
+  await editCaption(page, id, 'Motion 4Free,');
+  await page.locator('[data-repeat="apply"]').click();
+  const result = await page.evaluate(() => {
+    const plan = (window as any).__m4f.plan;
+    return [plan.captions[1].text, plan.scenes[0].text];
+  });
+  expect(result).toEqual(['Motion 4Free,', 'Motion 4Free']);
+});

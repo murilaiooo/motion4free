@@ -86,6 +86,7 @@ export function Logo({ size = 28 }: { size?: number }) {
 interface Props {
   fileName: string;
   saveState: SaveState;
+  onHome?: () => void;
   onRetrySave?: () => void;
   canUndo: boolean;
   canRedo: boolean;
@@ -102,12 +103,12 @@ interface Props {
   workspaceControls?: ReactNode;
 }
 
-export function TopBar({ fileName, saveState, onRetrySave, canUndo, canRedo, onUndo, onRedo, onExport, exporting, exportDisabled, menu, workspaceControls }: Props) {
+export function TopBar({ fileName, saveState, onHome, onRetrySave, canUndo, canRedo, onUndo, onRedo, onExport, exporting, exportDisabled, menu, workspaceControls }: Props) {
   const project = fileName.replace(/\.[^.]+$/, '');
   return (
     <header className="topbar">
       <div className="topbar-left">
-        <a className="brand" href="./" aria-label="Motion4Free">
+        <a className="brand" href="./" onClick={onHome ? e => { e.preventDefault(); onHome(); } : undefined} aria-label="Motion4Free">
           <Logo />
           <span className="brand-name">Motion4Free</span>
         </a>

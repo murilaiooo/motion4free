@@ -285,7 +285,7 @@ function reasonsOf(p: ScoreBreakdown, openingText: string, deadShare: number): s
   const r: { w: number; text: string }[] = [];
   // v0.49: o motivo cita a abertura do próprio clipe; antes os 10 cartões repetiam a mesma frase
   const quote = shortQuote(openingText);
-  if (p.gancho >= 0.5) r.push({ w: p.gancho * WEIGHTS.gancho, text: isQuestion(openingText.split(/\s+/)) ? (quote ? `começa com a pergunta “${quote}”` : 'começa com uma pergunta que prende') : (quote ? `começa com “${quote}”` : 'começa com um gancho forte') });
+  if (quote) r.push({ w: Infinity, text: /^[^.!?]*\?/.test(openingText) ? (quote ? `começa com a pergunta “${quote}”` : 'começa com uma pergunta que prende') : (quote ? `começa com “${quote}”` : 'começa com um gancho forte') });
   if (p.emocao >= 0.45) r.push({ w: p.emocao * WEIGHTS.emocao, text: 'tem emoção ou opinião forte' });
   if (p.conclusao >= 0.7) r.push({ w: p.conclusao * WEIGHTS.conclusao, text: 'entrega uma conclusão' });
   if (p.energia >= 0.65) r.push({ w: p.energia * WEIGHTS.energia, text: 'voz mais animada que o resto do vídeo' });

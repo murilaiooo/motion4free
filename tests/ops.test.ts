@@ -153,3 +153,14 @@ it('uma correção inválida cancela o lote inteiro', () => {
   expect(code(() => editCaptionTexts(plan, new Map([['c1', 'Outro nome'], ['c2', ' ']])))).toBe('M4F-501');
   expect(plan).toEqual(before);
 });
+
+it('updates linked highlights and titles, leaving unrelated scenes intact', () => {
+  const base = { ...plan, scenes: [
+    { id: 'a', kind: 'highlight-word' as const, text: 'dicas', start: 0.5, end: 0.9 },
+    { id: 'b', kind: 'kinetic-title' as const, text: 'Três dicas rápidas.', start: 0, end: 1.4 },
+    { id: 'c', kind: 'highlight-word' as const, text: 'dicas', start: 2, end: 2.4 },
+  ] };
+  const next = editCaptionText(base, 'c1', 'Três ideias rápidas.');
+  expect(next.scenes.map(s => 'text' in s && s.text)).toEqual(['ideias', 'Três ideias rápidas.', 'dicas']);
+  expect(base.scenes[0]!.text).toBe('dicas');
+});

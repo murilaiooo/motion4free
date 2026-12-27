@@ -1,3 +1,6 @@
+import { correctionTerms, findCaptions } from './transcript';
+import { sceneKeys } from './elements';
+import { sceneEditIsEmpty } from '../core/edits';
 import { AppError } from '../core/errors';
 import type { Caption, EditPlan, Segment, TimeRange, Word } from '../core/types';
 import { isSourceOrdered, outputDuration } from '../engine/timeline';
@@ -154,7 +157,9 @@ export function applyBrief(plan: EditPlan, ctx: EditContext, raw: CreativeBrief)
     const first = ctx.words.find((w) => w.text.trim())?.start ?? 0;
     const pool = incoming.hookStyle && incoming.hookStyle !== 'auto'
       ? findHooks(ctx.words)
-      : findHooks(ctx.words, 20).filter((c) => c.start <= first + OPENING_HOOK_SEC);
+      : incoming.production
+        ? findHooks(ctx.words, ctx.words.length).filter(c => c.start === first)
+        : findHooks(ctx.words, 20).filter(c => c.start <= first + OPENING_HOOK_SEC);
     const best = pickHook(pool, incoming.hookStyle);
     hook = best ? { text: best.text, wordIds: best.wordIds } : null;
   }
@@ -250,8 +255,31 @@ export function editCaptionTexts(plan: EditPlan, changes: ReadonlyMap<string, st
     return text ? { ...c, text, ...manual } : c;
   });
   const translation = plan.subtitleTranslation;
+  const keys = sceneKeys(plan);
+  let hook = plan.brief.hook;
+  const corrections = plan.captions.flatMap(c => {
+    const replacement = edits.get(c.id);
+    const terms = replacement && correctionTerms(c.text, replacement);
+    return terms && terms.to ? [{ c, ...terms }] : [];
+  });
+  const scenes = translation?.active === 'translated' ? plan.scenes : plan.scenes.map((scene, i) => {
+    if (scene.kind !== 'kinetic-title' && scene.kind !== 'highlight-word') return scene;
+    const manual = plan.edits.scenes[keys[i]!];
+    if (manual && !sceneEditIsEmpty(manual)) return scene;
+    if (scene.kind === 'kinetic-title' && plan.brief.look.title) return scene;
+    let text = scene.text;
+    for (const { c, from, to } of corrections) {
+      const linked = scene.kind === 'kinetic-title' && scene.text === plan.brief.hook?.text && c.wordIds.some(id => plan.brief.hook?.wordIds.includes(id));
+      if (!linked && (scene.end <= c.start || scene.start >= c.end)) continue;
+      const hit = findCaptions([{ ...c, text }], from, to, true)[0];
+      if (hit && hit.after.length <= (scene.kind === 'highlight-word' ? 30 : 60)) text = hit.after;
+    }
+    if (text === scene.text) return scene;
+    if (scene.kind === 'kinetic-title' && hook?.text === scene.text) hook = { ...hook, text };
+    return { ...scene, text };
+  });
   return {
-    ...plan,
+    ...plan, scenes, brief: hook === plan.brief.hook ? plan.brief : { ...plan.brief, hook },
     captions: update(plan.captions),
     ...(translation ? { subtitleTranslation: {
       ...translation,

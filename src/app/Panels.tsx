@@ -1,3 +1,4 @@
+import { decimalText } from '../i18n/locale';
 import { useMemo, useState } from 'react';
 import { AppError, toAppError } from '../core/errors';
 import type { EditPlan, ReferencePalette } from '../core/types';
@@ -8,7 +9,7 @@ import { History, ImageUp, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-reac
 import { ErrorBox } from './ErrorBox';
 import { localeTag } from '../i18n/locale';
 
-const fmt = (s: number) => `${s.toFixed(1).replace('.', ',')} s`;
+const fmt = (s: number) => `${decimalText(s, 1)} s`;
 
 export type CompareView = 'depois' | 'antes';
 

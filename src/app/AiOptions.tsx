@@ -1,3 +1,4 @@
+import { decimalText } from '../i18n/locale';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Settings2, Sparkles } from 'lucide-react';
 import { AppError, toAppError } from '../core/errors';
@@ -307,7 +308,7 @@ function useModelSpace(active: boolean): { free: number | null; cached: Set<LlmK
   return space;
 }
 
-const gb = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toFixed(1).replace('.', ',')} GB` : `${mb} MB`);
+const gb = (mb: number) => (mb >= 1000 ? `${decimalText((mb / 1000), 1)} GB` : `${mb} MB`);
 
 export function useWebGpu(): boolean {
   return useMemo(webGpuAvailable, []);

@@ -1,3 +1,4 @@
+import { decimalText } from '../i18n/locale';
 import { useEffect, useState } from 'react';
 import { LABELS, describeLook } from '../core/brief';
 import { AppError, toAppError } from '../core/errors';
@@ -12,7 +13,7 @@ import type { Progress } from '../core/progress';
 
 const EXAMPLES = ['mais calmo aqui', 'sem animação aqui', 'troca essa animação', 'destaque isso', 'trava esse pedaço', 'legenda vermelha aqui'];
 
-const fmt = (s: number) => `${s.toFixed(2).replace('.', ',')} s`;
+const fmt = (s: number) => `${decimalText(s, 2)} s`;
 
 /** O que o trecho tem de pedido, em frases curtas. */
 function summarize(r: RangeEdit): string[] {

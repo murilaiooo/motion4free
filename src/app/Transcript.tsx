@@ -1,10 +1,11 @@
+import { localeTag } from '../i18n/locale';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Caption, Segment, Word } from '../core/types';
 import { activeToken, buildTranscript, findCaptions, flaggedWords, pageOfCaption, paginate, repeatedCorrection, type TranscriptBlock } from '../editorial/transcript';
 
 const PER_PAGE = 80;
-const fmt = (s: number) => `${s.toFixed(2).replace('.', ',')} s`;
+const fmt = (s: number) => `${s.toLocaleString(localeTag(), { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} s`;
 
 interface Props {
   words: Word[];

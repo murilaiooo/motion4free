@@ -96,6 +96,11 @@ it('sinaliza cada cópia ainda incorreta no tempo final, inclusive após a 24ª'
 describe('repeatedCorrection: offer "fix all" after a manual correction (v0.48 test)', () => {
   const cap = (id: string, text: string, start: number) => ({ id, text, start, end: start + 1, wordIds: [], wordStarts: [] }) as unknown as Caption;
   const captions = [cap('c1', 'tudo no mochan com', 9.2), cap('c2', 'o mochan é grátis', 11.0), cap('c3', 'nada aqui', 12)];
+  it('corrects a phrase across variations in spacing and punctuation', () => {
+    const other = cap('b', 'Motion Coafe,  Frei!', 1);
+    const found = repeatedCorrection([other], 'a', 'Motion Coafe Frei,', 'Motion 4Free,');
+    expect(found?.changes.get('b')).toBe('Motion 4Free!');
+  });
   it('finds the changed words and the other captions with the same mistake', () => {
     const found = repeatedCorrection(captions, 'c1', 'tudo no mochan com', 'tudo no Motion com');
     expect(found?.from).toBe('mochan');

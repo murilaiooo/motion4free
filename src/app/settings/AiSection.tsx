@@ -1,3 +1,4 @@
+import { decimalText } from '../../i18n/locale';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Captions, ChevronRight, Bot, Check, Cpu, ExternalLink, Eye, EyeOff, KeyRound, ListChecks, Lock, PlugZap, RefreshCw, Search, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { AppError, toAppError } from '../../core/errors';
@@ -593,7 +594,7 @@ Trecho da fala: "hoje eu vou te mostrar três jeitos de…"`}</pre>
                         </button>
                       )}
                       {cardTest?.id === m.id && cardTest.kind === 'ok' && <>
-                        <small className="hint" role="status">Microteste de texto concluído em {cardTest.elapsedMs === undefined ? '?' : `${(cardTest.elapsedMs / 1000).toFixed(1).replace('.', ',')} s`} ({cardTest.at ? new Date(cardTest.at).toLocaleTimeString(localeTag()) : 'agora'}). Não comprova qualidade em vídeos reais.</small>
+                        <small className="hint" role="status">Microteste de texto concluído em {cardTest.elapsedMs === undefined ? '?' : `${decimalText((cardTest.elapsedMs / 1000), 1)} s`} ({cardTest.at ? new Date(cardTest.at).toLocaleTimeString(localeTag()) : 'agora'}). Não comprova qualidade em vídeos reais.</small>
                         <button type="button" className="sm primary" onClick={() => selectForTask(m)} data-testid={`task-use-model-${m.id}`}>Usar nesta tarefa</button>
                       </>}
                       {activeForTask === m.id && <small className="hint" role="status" data-testid={`task-active-${m.id}`}>Escolhido para {PURPOSES.find(item => item.id === task)?.label}. {key && consent ? 'Chave e autorização abertas nesta aba.' : 'Precisa de chave e autorização válidas.'}</small>}

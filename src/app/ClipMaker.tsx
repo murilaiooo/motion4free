@@ -305,7 +305,7 @@ export function ClipMaker({
   return (
     <div className="land clips-page" data-testid="clip-maker">
       <header className="land-nav">
-        <a className="brand" href="./" aria-label="Motion4Free">
+        <a className="brand" href="./" onClick={e => { e.preventDefault(); if (!working) onBack(); }} aria-label="Motion4Free">
           <Logo />
           <span className="brand-name">Motion4Free</span>
         </a>
@@ -454,7 +454,7 @@ export function ClipMaker({
           </div>
         ) : (
           <span className="hint">
-            {selected.length} escolhido{selected.length === 1 ? '' : 's'}
+            {selected.length} {selected.length === 1 ? 'escolhido' : 'escolhidos'}
             {doneCount > 0 ? ` · ${doneCount} pronto${doneCount === 1 ? '' : 's'}` : ''} · use vídeos seus ou com autorização do dono
           </span>
         )}

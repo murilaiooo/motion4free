@@ -1,3 +1,4 @@
+import { decimalText } from '../i18n/locale';
 import { useState } from 'react';
 import { Diamond, Plus, Trash2, X } from 'lucide-react';
 import { MAX_KEYS } from '../core/edits';
@@ -6,7 +7,7 @@ import { findElement } from '../editorial/elements';
 import { addKeyframe, clearKeyframes, patchKeyframe, removeKeyframe } from '../editorial/manual';
 import { keyAt } from '../render/keyframes';
 
-const secs = (s: number) => `${s.toFixed(2).replace('.', ',')} s`;
+const secs = (s: number) => `${decimalText(s, 2)} s`;
 
 /**
  * Animação por pontos (keyframes, v0.26): o usuário marca pontos no tempo; em cada ponto o elemento tem

@@ -26,7 +26,7 @@ function focusLibrary() {
 function Header({ library }: { library: boolean }) {
   return (
     <header className="land-nav">
-      <a className="brand" href="./" aria-label="Motion4Free">
+      <a className="brand" href="./" onClick={e => { e.preventDefault(); window.scrollTo(0, 0); }} aria-label="Motion4Free">
         <Logo />
         <span className="brand-name">Motion4Free</span>
       </a>

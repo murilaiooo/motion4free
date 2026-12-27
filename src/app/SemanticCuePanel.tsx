@@ -1,3 +1,4 @@
+import { decimalText } from '../i18n/locale';
 import { useMemo, useState } from 'react';
 import type { EditPlan, SemanticWordCue, Word } from '../core/types';
 import { outputToSource, sourceToOutput } from '../engine/timeline';
@@ -18,7 +19,7 @@ interface Props {
   onSeek: (t: number) => void;
 }
 
-const format = (sec: number) => `${sec.toFixed(2).replace('.', ',')} s`;
+const format = (sec: number) => `${decimalText(sec, 2)} s`;
 
 /** Small optional control in Legendas. Nothing is inferred or sent automatically. */
 export function SemanticCuePanel({ plan, words, time, disabled, onAdd, onRemove, onReanchor, onOffset, onEffect, onSeek, onSuggest }: Props) {

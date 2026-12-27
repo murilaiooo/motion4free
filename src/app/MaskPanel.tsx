@@ -1,3 +1,4 @@
+import { decimalText } from '../i18n/locale';
 import { useEffect, useState } from 'react';
 import { DEFAULT_MASK, type MaskShape, type VideoMask } from '../core/edits';
 import type { EditPlan } from '../core/types';
@@ -79,7 +80,7 @@ export function MaskPanel({ plan, onApply, disabled }: { plan: EditPlan; onApply
       {draft && (
         <>
           {slider('Tamanho', 'size', 0.1, 1.5, 0.01, pct)}
-          {slider('Altura', 'aspect', 0.3, 3, 0.01, (v) => `${v.toFixed(2).replace('.', ',')}×`)}
+          {slider('Altura', 'aspect', 0.3, 3, 0.01, (v) => `${decimalText(v, 2)}×`)}
           {slider('Esquerda ↔ direita', 'x', 0, 1, 0.01, pct)}
           {slider('Cima ↕ baixo', 'y', 0, 1, 0.01, pct)}
           {draft.shape === 'rect' && slider('Cantos redondos', 'radius', 0, 0.5, 0.01, pct)}

@@ -14,6 +14,8 @@ export interface ByteProgress {
 }
 
 export interface Progress {
+  /** Task start survives navigation between setup, home and processing. */
+  startedAt?: number;
   /** o que está fazendo agora, em palavras simples */
   label: string;
   /** 0..1; null quando não dá para saber o total (aí só o tempo passado aparece) */
@@ -155,7 +157,7 @@ export class ProgressClock {
     return {
       progress: p,
       fraction,
-      elapsedSec: (t - this.started) / 1000,
+      elapsedSec: Math.max(0, t - (this.last?.startedAt ?? this.started)) / 1000,
       phaseElapsedSec,
       etaSec,
       etaGuess,

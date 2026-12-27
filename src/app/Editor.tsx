@@ -1,3 +1,4 @@
+import { localeTag } from '../i18n/locale';
 import { originalOutputSpans } from '../editorial/clip-source-map';
 import { planSummary } from '../core/text';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
@@ -130,8 +131,8 @@ export function describeScenes(scenes: EditPlan['scenes']): string {
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`;
 }
 
-const fmt = (s: number) => `${s.toFixed(2).replace('.', ',')} s`;
-const fmt1 = (s: number) => `${s.toFixed(1).replace('.', ',')} s`;
+const fmt = (s: number) => `${s.toLocaleString(localeTag(), { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} s`;
+const fmt1 = (s: number) => `${s.toLocaleString(localeTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })} s`;
 
 type TabId = 'modelos' | 'texto' | 'elementos' | 'legendas' | 'midia' | 'audio' | 'ia' | 'cores' | 'versoes';
 /** Menu da esquerda (v0.19), na ordem de CapCut/Canva: o visual pronto, o que se adiciona, a mídia, a IA e o histórico. */
@@ -200,6 +201,7 @@ interface EditorProps {
   onVersions: (v: PlanVersion[]) => void;
   disabled: boolean;
   saveState: SaveState;
+  onHome?: () => void;
   onRetrySave?: () => void;
   /** modelo que fez a legenda (v0.8), quando o vídeo acabou de ser transcrito */
   asrModel?: string | null;
@@ -219,7 +221,7 @@ interface EditorProps {
   musicLoading?: boolean;
 }
 
-export function Editor({ session, history, onHistory, onFaceTracks, versions, onVersions, disabled, saveState, onRetrySave, asrModel, onReplaceFile, onAddClips, notices, noticeCount = 0, projectMenu, initialReview = false, music = null, onPickMusic, musicLoading = false }: EditorProps) {
+export function Editor({ session, history, onHistory, onFaceTracks, versions, onVersions, disabled, saveState, onHome, onRetrySave, asrModel, onReplaceFile, onAddClips, notices, noticeCount = 0, projectMenu, initialReview = false, music = null, onPickMusic, musicLoading = false }: EditorProps) {
   const plan = history.present;
   const latestFaceContext = useRef({ history, session, onFaceTracks, onHistory });
   latestFaceContext.current = { history, session, onFaceTracks, onHistory };
@@ -667,11 +669,12 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
       const groups = new Set(result.groupShots);
       if (groups.size) setFaceError(new AppError('ROSTOS_GRUPO', result.groupShots.join(', ')));
       else if (result.withoutFaces.length && !auto) setFaceError(new AppError('ROSTOS_AUSENTES', result.withoutFaces.join(', ')));
-      if (!Object.keys(result.tracks).length) return;
+      if (!Object.keys(result.tracks).length && !groups.size) return;
       const current = latest.history.present;
       // na análise automática, um clipe que a pessoa já enquadrou à mão fica como está
       const nextHistory = commitEdit(latest.history, { ...current, clips: current.clips.map((clip) => {
-        if (!result.tracks[clip.id]) return clip;
+        if (!result.tracks[clip.id] && !groups.has(clip.id)) return clip;
+        if (auto && (current.framing !== plan.framing || current.framing.mode === 'fit')) return clip;
         if (auto && clip.framing && clip.framing.mode !== 'smart') return clip;
         const base = clip.framing ?? current.framing;
         return { ...clip, framing: groups.has(clip.id) ? { ...base, mode: 'fit' as const, fill: 'blur' as const, zoom: 1, x: 0, y: 0 } : { ...base, mode: 'smart' as const } };
@@ -875,6 +878,7 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
       <TopBar
         fileName={session.fileName}
         saveState={saveState}
+        onHome={disabled || exporting !== null ? () => {} : onHome}
         onRetrySave={onRetrySave}
         canUndo={canUndo(history)}
         canRedo={canRedo(history)}
@@ -1494,7 +1498,7 @@ function SegmentInspector({ plan, ctx, index, time, multi, onApply, onMove, acti
       <label className="seg-zoom">
         <span className="row-between">
           <span>Zoom neste pedaço</span>
-          <b className="tnum">{zoom === null ? 'nenhum' : `${zoom.toFixed(2).replace('.', ',')}×`}</b>
+          <b className="tnum">{zoom === null ? 'nenhum' : `${zoom.toLocaleString(localeTag(), { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}×`}</b>
         </span>
         <input
           type="range"

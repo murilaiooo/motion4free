@@ -151,3 +151,11 @@ describe('validated production direction', () => {
     expect(revised.brief.forbid).toContain('emojis');
   });
 });
+
+it('keeps a later high-scoring question out of the automatic opening title', () => {
+  const speech = 'Hoje eu saí cedo. Você sabe qual é o maior erro nas vendas?'.split(' ').map((text, i) => ({
+    text, id: 'w' + i, start: i * 0.35, end: i * 0.35 + 0.3,
+  }));
+  const draft = produceFirstDraft(autoEdit(8, [], speech), { durationSec: 8, words: speech }, [], { ...DEFAULT_SETUP, hook: true });
+  expect(draft.plan.brief.hook?.text).toBe('Hoje eu saí cedo.');
+});

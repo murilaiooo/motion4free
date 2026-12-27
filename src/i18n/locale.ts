@@ -58,3 +58,8 @@ export function setLocale(next: Locale): void {
   }
   listeners.forEach((fn) => fn(next));
 }
+
+export function decimalText(value: number, digits: number): string {
+  const text = value.toFixed(digits);
+  return current === 'pt' ? text.replace('.', ',') : text;
+}

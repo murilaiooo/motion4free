@@ -117,7 +117,8 @@ const keepCase = (found: string, to: string) => found.charAt(0) !== found.charAt
 export function findCaptions(captions: Caption[], query: string, replacement: string, matchCase = false) {
   const term = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!term) return [];
-  const pattern = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${term}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
+  const phrase = matchCase ? term.replace(/\s+/g, '[\\s,;:–—-]+') : term;
+  const pattern = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${phrase}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
   return captions.flatMap(({ id, text, start }) => {
     if (text.search(pattern) < 0) return [];
     return [{ id, text, start, after: text.replace(pattern, (found) => matchCase ? keepCase(found, replacement.trim()) : replacement.trim()) }];
@@ -144,7 +145,7 @@ export function flaggedWords(words: Word[], captions: Caption[]) {
  * legendas com o mesmo erro, para oferecer "corrigir todas" (pedido do teste da v0.48: corrigir
  * "mochan" em 9,2 s deixava o mesmo erro em 11,0 s).
  */
-export function repeatedCorrection(captions: Caption[], editedId: string, before: string, after: string) {
+export function correctionTerms(before: string, after: string) {
   const a = before.trim().split(/\s+/).filter(Boolean);
   const b = after.trim().split(/\s+/).filter(Boolean);
   let head = 0;
@@ -162,6 +163,13 @@ export function repeatedCorrection(captions: Caption[], editedId: string, before
     to = to.slice(0, -tp.length);
   }
   if (!from.replace(/[\p{P}\s]/gu, '') || from === to) return null;
+  return { from, to };
+}
+
+export function repeatedCorrection(captions: Caption[], editedId: string, before: string, after: string) {
+  const terms = correctionTerms(before, after);
+  if (!terms) return null;
+  const { from, to } = terms;
   const hits = findCaptions(captions.filter((c) => c.id !== editedId), from, to, true).filter((r) => r.after !== r.text);
   if (!hits.length) return null;
   return { from, to, changes: new Map(hits.map((r) => [r.id, r.after])) };

@@ -13,3 +13,8 @@ describe('rankContextualMoments: same opening and same story is one clip (v0.48 
     expect(picked.map((m) => m.start)).toEqual([0, 300]);
   });
 });
+
+it('rejects partial overlap but allows adjoining cuts', () => {
+  const clips = [moment(0, 'A', 90), moment(29, 'B', 85), moment(30, 'C', 80)];
+  expect(rankContextualMoments(clips, 3).map(m => m.start)).toEqual([0, 30]);
+});

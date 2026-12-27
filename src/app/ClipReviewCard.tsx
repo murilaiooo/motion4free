@@ -1,3 +1,4 @@
+import { t } from '../i18n/dom';
 import type { ReactNode } from 'react';
 import { Check, ChevronDown, ChevronUp, CircleAlert, Clock3, Download, FileVideo2, Play, SquarePen, WandSparkles } from 'lucide-react';
 import { clock } from '../editorial/highlights';
@@ -88,7 +89,7 @@ export function ClipReviewCard({
             {moment.userBounds && <span className="clip-edited">Corte ajustado</span>}
           </div>
           <p className="clip-description" data-testid="clip-summary">
-            {review[0] ? `${review[0]} ` : moment.reasons[0] ? `${moment.reasons[0]}. ` : ''}{moment.text || 'Sem fala reconhecida neste trecho.'}
+            {review[0] ? `${t(review[0])} ` : moment.reasons[0] ? `${t(moment.reasons[0])}. ` : ''}{moment.text ? <span translate="no">{moment.text}</span> : 'Sem fala reconhecida neste trecho.'}
           </p>
         </div>
       </div>
@@ -163,7 +164,7 @@ export function ClipReviewCard({
                   </li>
                 ))}
               </ul>
-              <p className="hint">{moment.reasons.filter((r) => !r.startsWith('nota estimada')).slice(0, 4).join(' · ')}</p>
+              <p className="hint">{moment.reasons.filter((r) => !r.startsWith('nota estimada')).slice(0, 4).map(t).join(' · ')}</p>
             </div>
           )}
           {moment.jury && (

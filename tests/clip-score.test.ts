@@ -48,13 +48,13 @@ describe('v0.37: nota profissional de clipes', () => {
     expect(leadingFillers(words('Um erro comum é não testar.'))).toBe(0);
   });
 
-  it('o clipe começa depois da enrolação e o título é a frase falada mais forte', () => {
+  it('o clipe começa depois da enrolação e o título acompanha a primeira frase audível', () => {
     const ws = words('Hum, bom, deixa eu pensar aqui um pouco sobre isso tudo. O maior erro de quem vende online é esse. Você coloca preço baixo demais e trabalha de graça o mês inteiro. Por isso a regra é simples: calcule o custo antes de anunciar.');
     const index = buildTranscriptIndex(ws, ws.at(-1)!.end + 2);
     const m = groundedMoment(index, 0, ws.length - 1, { length: 'curto', count: 3 })!;
     expect(m).not.toBeNull();
     expect(m.text.startsWith('Hum')).toBe(false);
-    expect(m.title).toBe('O maior erro de quem vende online é esse.');
+    expect(m.title).toBe('deixa eu pensar aqui um pouco sobre isso tudo.');
     expect(m.breakdown).toBeDefined();
   });
 

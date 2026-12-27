@@ -121,8 +121,6 @@ function AsrCrossCheckOption({ precision, disabled }: { precision: AsrPrecision;
  * Resumo na área de envio do vídeo (v0.27): mostra a precisão escolhida e leva para Configurações › Transcrição,
  * onde as opções são explicadas. Assim a tela de envio fica só com o envio.
  */
-/** Modelos grandes que ainda não foram baixados: avisa antes de escolher o vídeo (teste da v0.48: 639 MB sem aviso). */
-export const BIG_DOWNLOAD_MB = 200;
 
 export function AsrPrecisionSummary({ precision, disabled }: { precision: AsrPrecision; disabled?: boolean }) {
   const route = useAsrRoute();
@@ -136,7 +134,7 @@ export function AsrPrecisionSummary({ precision, disabled }: { precision: AsrPre
     void cachedRepos(storage.caches).catch(() => new Set<string>()).then((set) => { if (live) setCached(set); });
     return () => { live = false; };
   }, [first.repo]);
-  const needsDownload = route.kind === 'local' && cached !== null && !cached.has(first.repo) && first.downloadMB >= BIG_DOWNLOAD_MB;
+  const needsDownload = route.kind === 'local' && cached !== null && !cached.has(first.repo);
   const canGoFast = needsDownload && precision.model === 'auto' && precision.mode === 'precisa' && fast.repo !== first.repo;
   return (
     <>

@@ -76,14 +76,14 @@ test('returning users only confirm: the next video starts at "use the same choic
   await expect(page.getByTestId('draft-review')).toBeVisible({ timeout: 60_000 });
 });
 
-test('leaving the questions discards the preparation and keeps the answers', async ({ page }) => {
+test('leaving the questions preserves preparation and keeps the answers', async ({ page }) => {
   await page.goto('/');
   await startWithVideo(page);
   await page.getByRole('radio', { name: 'TikTok', exact: true }).click();
-  await page.getByTestId('setup-back').click();
+  await page.getByRole('banner').getByRole('button', { name: 'Início', exact: true }).click();
   await expect(page.getByTestId('path-edit')).toBeVisible();
   await expect(page.getByTestId('processing')).toHaveCount(0);
-  await startWithVideo(page);
+  await page.getByTestId('prep-resume-open').click();
   await expect(page.getByRole('radio', { name: 'TikTok', exact: true })).toHaveAttribute('aria-checked', 'true');
 });
 

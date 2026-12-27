@@ -1,3 +1,4 @@
+import { cropWidthFraction } from '../render/framing';
 import { fingerprint } from '../ai/routing';
 import type { ClipOrigins } from '../editorial/clip-source-map';
 import { cleanTranscript, toWords } from '../analysis/asr-merge';
@@ -58,9 +59,11 @@ export async function analyzeLong(file: File, transcriber: Transcriber, onStep: 
 
     const saved = opts.fs ? await loadClipJob(opts.fs).catch(() => null) : null;
     // Transcrição guardada só vale se veio do mesmo tipo de transcritor escolhido agora (local × API, issue #127).
-    const wantsApi = getAsrRoute().kind === 'api';
+    const { kind, speechLanguage, provider, model } = getAsrRoute();
+    const wantsApi = kind === 'api';
+    const asrKey = JSON.stringify([kind, speechLanguage, provider, model, opts.asrMode, file.lastModified]);
     const savedByApi = !!saved?.asrModel?.includes('por API');
-    if (saved && sameSource(saved, file) && Math.abs(saved.source.durationSec - media.durationSec) < 0.5 && saved.words.length > 0 && savedByApi === wantsApi) {
+    if (saved && sameSource(saved, file) && Math.abs(saved.source.durationSec - media.durationSec) < 0.5 && saved.words.length > 0 && saved.asrKey === asrKey && savedByApi === wantsApi) {
       return { ...base, words: saved.words, silences: saved.silences, energy: saved.energy, energyStep: saved.energyStep, warnings: saved.warnings.map((w) => new AppError(w.key, w.detail)), asrModel: saved.asrModel, reused: true };
     }
 
@@ -81,6 +84,7 @@ export async function analyzeLong(file: File, transcriber: Transcriber, onStep: 
     if (opts.fs) {
       const job: ClipJob = {
         version: 1,
+        asrKey,
         savedAt: new Date().toISOString(),
         appVersion: APP_VERSION,
         source: { name: file.name, size: file.size, durationSec: media.durationSec },
@@ -136,7 +140,7 @@ export interface PreparedClip {
  * Reenquadramento automático (v0.37): acha o rosto no trecho recortado, só neste aparelho (MediaPipe, Apache-2.0,
  * já usado no editor), e devolve o caminho suave do recorte. Falhou ou não há rosto: centro + aviso, nunca erro.
  */
-async function trackClipFace(media: OpenedMedia, clipId: string, onStep: Step): Promise<{ tracks?: FaceTracks; notice?: AppError }> {
+async function trackClipFace(media: OpenedMedia, clipId: string, onStep: Step, crop: number): Promise<{ tracks?: FaceTracks; notice?: AppError }> {
   const started = performance.now();
   const step = (fraction: number) => {
     const elapsed = (performance.now() - started) / 1000;
@@ -145,7 +149,8 @@ async function trackClipFace(media: OpenedMedia, clipId: string, onStep: Step): 
   step(0);
   try {
     const { analyzeFaces } = await import('../media/face-analysis');
-    const result = await analyzeFaces(new Map([[clipId, { id: clipId, video: media.video, width: media.width, height: media.height }]]), new Map([[clipId, media.durationSec]]), new AbortController().signal, step);
+    const result = await analyzeFaces(new Map([[clipId, { id: clipId, video: media.video, width: media.width, height: media.height }]]), new Map([[clipId, media.durationSec]]), new AbortController().signal, step, new Map([[clipId, crop]]));
+    if (result.groupShots.includes(clipId)) return { notice: new AppError('ROSTOS_GRUPO', clipId) };
     if (result.tracks[clipId]) return { tracks: result.tracks };
     return { notice: new AppError('CLIPE_SEM_ROSTO') };
   } catch (err) {
@@ -163,7 +168,9 @@ async function snapClipToScenes(long: LongAnalysis, m: Moment, onStep: Step): Pr
     const { sceneCutsNear } = await import('../media/scene-cuts');
     const cuts = await sceneCutsNear(long.file, [m.start, m.end], long.durationSec);
     const snapped = snapToCuts(m.start, m.end, cuts, long.words, long.durationSec);
-    return { start: snapped.start, end: snapped.end };
+    // Scene snapping must not extend into another selected clip.
+    const start = Math.max(m.start, snapped.start), end = Math.min(m.end, snapped.end);
+    return end > start ? { start, end } : { start: m.start, end: m.end };
   } catch {
     return { start: m.start, end: m.end };
   }
@@ -183,7 +190,10 @@ export async function prepareClip(long: LongAnalysis, m: Moment, index: number, 
   const plan = clipPlan(slice, settings.style, settings.output);
   const clipId = plan.clips[0]?.id ?? 'c1';
   const face = settings.followFace !== false && needsReframe(media.width, media.height, settings.output.width, settings.output.height)
-    ? await trackClipFace(media, clipId, onStep) : {};
+    ? await trackClipFace(media, clipId, onStep, cropWidthFraction(media.width, media.height, settings.output.width, settings.output.height)) : {};
+  if (face.notice?.key === 'ROSTOS_GRUPO' || (!face.tracks && media.width > media.height && settings.output.width < settings.output.height && plan.framing.mode === 'smart')) {
+    plan.framing = { ...plan.framing, mode: 'fit', fill: 'blur' };
+  }
   return { file, media, audio, plan, words: slice.words, silences: slice.silences, ...(face.tracks ? { faceTracks: face.tracks } : {}), notices: face.notice ? [face.notice] : [], sourceMaps: { c1: { version: 1, sourceId, sourceOffset: range.start, sourceEnd: range.end, sourceDuration: long.durationSec, derivedDuration: media.durationSec } } };
 }
 

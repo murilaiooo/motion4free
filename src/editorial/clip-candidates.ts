@@ -3,7 +3,7 @@ import { findSoundMoments } from './sound-moments';
 import { CLIP_LENGTHS, LEAD_SEC, TAIL_SEC, MAX_MOMENTS, clock, type Moment, type MomentOptions } from './highlights';
 import { buildTranscriptIndex, sentenceBounds, type TranscriptIndex } from './clip-context';
 import { CONTEXT_LABELS, contextFlags } from './context-policy';
-import { cohesion, hookCached, leadingFillers, plain, scoreSpan } from './clip-score';
+import { cohesion, leadingFillers, plain, scoreSpan } from './clip-score';
 
 // Frases curtas podem não ter vocabulário suficiente para comparar. Nesses casos
 // cohesion devolve 0,5, e não tratamos falta de evidência como quebra de assunto.
@@ -64,57 +64,12 @@ export function groundedMoment(index: TranscriptIndex, first: number, last: numb
 /** Frase inteira cabe até 80 caracteres (o cartão e a legenda do título aguentam; o nome do arquivo corta em 40). */
 const TITLE_MAX = 80;
 const terminal = (text: string) => /[.!?…]["”')]*$/.test(text);
-/** Palavras que mudam o sentido: um título cortado nunca pode deixá-las de fora. */
-const MEANING = /\b(nao|nunca|nem|sem|jamais|se|caso|mas|porem|exceto|ate|menos|not|never|no|if|unless|but|except)\b/;
-const LEADING_CONNECTOR = /^(e|mas|entao|ai|tipo|bom|so|and|but|so)[,]?\s+/i;
-
-function cleanTitle(text: string): string {
-  let t = text.trim();
-  const p = plain(t);
-  const m = LEADING_CONNECTOR.exec(p);
-  // tira só o conectivo do começo ("E o segredo é…" → "O segredo é…"); o resto é a fala exata
-  if (m && t.length - m[0].length >= 12) t = t.slice(m[0].length);
-  return t.charAt(0).toLocaleUpperCase('pt-BR') + t.slice(1);
-}
-
-/**
- * Título = a frase com o gancho mais forte DENTRO do clipe, falada de verdade (nunca inventada).
- * Frase curta e completa vale inteira; frase longa pode virar o começo até a vírgula, com "…", só se o
- * pedaço que fica de fora não tiver palavra que muda o sentido ("não", "se", "mas", "até"…).
- * Sem nada seguro: null (quem chama usa "Trecho em 12:05").
- */
-export function titleFor(index: TranscriptIndex, first: number, last: number, titleBounds?: [number, number], used?: ReadonlySet<string>): string | null {
-  const textOf = (a: number, b: number) => index.words.slice(a, b + 1).map((word) => word.text.trim()).join(' ');
-  const inside: { a: number; b: number; text: string; hook: number }[] = [];
-  const from = titleBounds ? index.sentenceAt[titleBounds[0]]! : index.sentenceAt[first]!;
-  const to = titleBounds ? index.sentenceAt[titleBounds[0]]! : index.sentenceAt[last]!;
-  for (let s = from; s <= to; s++) {
-    const sentence = index.sentences[s]!;
-    const a = Math.max(sentence.first, first), b = Math.min(sentence.last, last);
-    if (b < a) continue;
-    const text = textOf(a, b);
-    // O título deve casar com o começo do clipe: frases mais para o fim valem um pouco menos.
-    inside.push({ a, b, text, hook: hookCached(text) - 0.25 * ((a - first) / Math.max(1, last - first)) + (a === first ? 0.05 : 0) });
-  }
-  // v0.49: a primeira frase do clipe vira o título quando serve (completa, curta, com 3+ palavras) e tem
-  // gancho razoável: o título bate com o que se ouve na abertura. Enrolação ("deixa eu pensar…") não conta.
-  const opening = inside.find((s) => s.a === first);
-  const bestHook = Math.max(...inside.map((s) => s.hook));
-  if (opening && (opening.hook >= 0.4 || opening.hook >= bestHook - 0.2) && terminal(opening.text) && cleanTitle(opening.text).length <= TITLE_MAX && opening.text.split(/\s+/).length >= 3 && !used?.has(plain(cleanTitle(opening.text)))) return cleanTitle(opening.text);
-  const ranked = inside.sort((x, y) => y.hook - x.hook);
-  const whole = ranked.find((s) => terminal(s.text) && cleanTitle(s.text).length <= TITLE_MAX && s.text.split(/\s+/).length >= 3 && !used?.has(plain(cleanTitle(s.text))));
-  if (whole) return cleanTitle(whole.text);
-  for (const s of ranked) {
-    if (!terminal(s.text) && s.b !== last) continue;
-    const comma = s.text.search(/[,;:]\s/);
-    if (comma < 12 || comma > TITLE_MAX) continue;
-    const kept = s.text.slice(0, comma);
-    const dropped = s.text.slice(comma + 1);
-    if (MEANING.test(plain(dropped))) continue;
-    const title = `${cleanTitle(kept)}…`;
-    if (!used?.has(plain(title))) return title;
-  }
-  return null;
+/** Keep the spoken opening intact, including connectors and qualifications. */
+export function titleFor(index: TranscriptIndex, first: number, last: number, _titleBounds?: [number, number], used?: ReadonlySet<string>): string | null {
+  const sentence = index.sentences[index.sentenceAt[first]!];
+  if (!sentence || sentence.last > last) return null;
+  const text = index.words.slice(first, sentence.last + 1).map(w => w.text.trim()).join(' ');
+  return terminal(text) && text.length <= TITLE_MAX && !used?.has(plain(text)) ? text : null;
 }
 
 /** Review-worthy quality stays first, but near-equal moments should not all come
@@ -170,7 +125,7 @@ export function rankContextualMoments(input: readonly Moment[], count: number, d
   };
   const compatible = (candidate: Moment, other: Moment) => {
     const overlap = Math.max(0, Math.min(candidate.end, other.end) - Math.max(candidate.start, other.start));
-    return overlap / Math.max(0.001, Math.min(candidate.end - candidate.start, other.end - other.start)) <= 0.5 && !(dedupe && (sameContent(candidate, other) || sameOpening(candidate, other)));
+    return overlap === 0 && !(dedupe && (sameContent(candidate, other) || sameOpening(candidate, other)));
   };
   // Depois de cada escolha, apenas o último clipe pode alterar a distância mínima
   // ou excluir um candidato que ainda estava disponível.
@@ -203,7 +158,7 @@ export function rankContextualMoments(input: readonly Moment[], count: number, d
 
 /** Preenche o título de um momento local que foi criado sem título (busca em vídeo longo). */
 function withTitle(index: TranscriptIndex, moment: Moment, used: ReadonlySet<string>): Moment {
-  if (moment.title) return moment;
+  if (moment.title && !used.has(plain(moment.title))) return moment;
   const a = moment.sourceEvidence ? index.positions.get(moment.sourceEvidence.firstWordId) : undefined;
   const b = moment.sourceEvidence ? index.positions.get(moment.sourceEvidence.lastWordId) : undefined;
   return { ...moment, title: (a !== undefined && b !== undefined ? titleFor(index, a, b, undefined, used) : null) ?? `Trecho em ${clock(moment.start)}` };

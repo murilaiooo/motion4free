@@ -1,3 +1,4 @@
+import { decimalText } from '../i18n/locale';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { AudioLines, Captions, ClipboardPaste, Copy, CopyPlus, Film, Layers, ListChecks, Magnet, Maximize2, Scissors, Sparkles, SquareDashedMousePointer, SquareSplitHorizontal, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { peakBetween, type PeakIndex } from '../analysis/waveform';
@@ -88,7 +89,7 @@ function clock(s: number, step: number): string {
   const ss = twoDigits ? sec.toFixed(2).padStart(5, '0') : step < 1 ? sec.toFixed(1).padStart(4, '0') : String(Math.round(sec)).padStart(2, '0');
   return `${m}:${ss.replace('.', ',')}`;
 }
-const secs = (s: number) => `${s.toFixed(1).replace('.', ',')} s`;
+const secs = (s: number) => `${decimalText(s, 1)} s`;
 
 type Drag =
   | { kind: 'scrub' }
@@ -678,7 +679,7 @@ export function EditTimeline(props: Props) {
                     >
                       <span className="etl-seg-label">
                         <b>{i + 1}</b> {secs(len)}
-                        {z !== null && <span className="etl-badge">zoom {z.toFixed(1).replace('.', ',')}×</span>}
+                        {z !== null && <span className="etl-badge">zoom {decimalText(z, 1)}×</span>}
                       </span>
                       {(['start', 'end'] as const).map((edge) => (
                         <span
