@@ -5,7 +5,7 @@ import type { Framing } from '../src/core/types';
 import { galleryPlan } from '../src/editorial/sample';
 import { captionMaxWidth } from '../src/render/captions';
 import { drawFrame, type SourceFrame } from '../src/render/frame';
-import { FACE_ROW, NO_FACE, framingFor, placeSource, smoothTrack, trackAt, type FaceSample } from '../src/render/framing';
+import { FACE_ROW, cropWidthFraction, facesSpreadBeyondCrop, NO_FACE, framingFor, placeSource, smoothTrack, trackAt, type FaceSample } from '../src/render/framing';
 import { makeFrame } from '../src/render/kit';
 import { reelsSafeArea, safeAreaFor, unitFor } from '../src/render/layout';
 import { RecordingContext } from './helpers/recording-ctx';
@@ -203,5 +203,19 @@ describe('desenho em cada formato', () => {
     const rc2 = new RecordingContext();
     drawFrame(rc2.asCtx(), { ...plan, framing: { ...fit, fill: 'color' } }, 0.1, { kind: 'clip', image, width: 1920, height: 1080, clipId: 'c1', focus: null, backdrop });
     expect(rc2.images).toEqual([image]);
+  });
+});
+
+describe('group shots in a narrow output (v0.48 test: both faces cut in half)', () => {
+  it('measures how much of the width a vertical crop keeps', () => {
+    expect(cropWidthFraction(1280, 720, 1080, 1920)).toBeCloseTo(0.316, 3);
+    expect(cropWidthFraction(1080, 1920, 1080, 1920)).toBe(1);
+  });
+  it('flags two people farther apart than the crop and keeps a single face or a close pair', () => {
+    const crop = cropWidthFraction(1280, 720, 1080, 1920);
+    expect(facesSpreadBeyondCrop([{ x: 0.25, size: 0.1 }, { x: 0.75, size: 0.1 }], crop)).toBe(true);
+    expect(facesSpreadBeyondCrop([{ x: 0.45, size: 0.08 }, { x: 0.58, size: 0.08 }], crop)).toBe(false);
+    expect(facesSpreadBeyondCrop([{ x: 0.2, size: 0.1 }], crop)).toBe(false);
+    expect(facesSpreadBeyondCrop([{ x: 0.1, size: 0.1 }, { x: 0.9, size: 0.1 }], 1)).toBe(false);
   });
 });

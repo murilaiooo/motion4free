@@ -177,3 +177,23 @@ export function trackAt(track: FaceTrack | null | undefined, t: number): Focus {
   const a = f - i;
   return { x: track.xs[i]! + (track.xs[k]! - track.xs[i]!) * a, y: track.ys[i]! + (track.ys[k]! - track.ys[i]!) * a };
 }
+
+/** Largura do recorte "preencher" como fração da largura da origem (1 = nada é cortado dos lados). */
+export function cropWidthFraction(srcW: number, srcH: number, outW: number, outH: number): number {
+  if (!(srcW > 0 && srcH > 0 && outW > 0 && outH > 0)) return 1;
+  return Math.min(1, (srcH * (outW / outH)) / srcW);
+}
+
+/**
+ * Duas ou mais pessoas que não cabem juntas no recorte (v0.49, teste da v0.48: o vertical de uma
+ * conversa 16:9 cortava os dois rostos pela metade). Considera a largura do rosto e uma margem.
+ */
+export function facesSpreadBeyondCrop(faces: readonly { x: number; size: number }[], cropFraction: number, margin = 0.02): boolean {
+  if (faces.length < 2 || cropFraction >= 1) return false;
+  const left = Math.min(...faces.map((f) => f.x - f.size / 2));
+  const right = Math.max(...faces.map((f) => f.x + f.size / 2));
+  return right - left + margin * 2 > cropFraction;
+}
+
+/** Fração mínima de amostras com pessoas espalhadas para mostrar o quadro inteiro em vez de cortar. */
+export const GROUP_SHOT_SHARE = 0.4;

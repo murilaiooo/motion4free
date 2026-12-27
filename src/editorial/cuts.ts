@@ -39,11 +39,12 @@ export function planKeepSegments(durationSec: number, silences: TimeRange[], wor
     cursor = Math.max(cursor, c.end);
   }
   if (cursor < durationSec) keep.push({ srcStart: cursor, srcEnd: durationSec });
-  return keep.filter((segment) => segment.srcEnd - segment.srcStart >= opts.minKeepSec || protectedWords.some((word) => word.start < segment.srcEnd && word.end > segment.srcStart)).map(round).filter((segment) => segment.srcEnd > segment.srcStart);
+  return keep.filter((segment) => segment.srcEnd - segment.srcStart >= opts.minKeepSec || protectedWords.some((word) => word.start < segment.srcEnd && word.end > segment.srcStart)).map((segment) => round(segment, durationSec)).filter((segment) => segment.srcEnd > segment.srcStart);
 }
 
-function round(s: Segment): Segment {
-  return { srcStart: Math.round(s.srcStart * 1000) / 1000, srcEnd: Math.round(s.srcEnd * 1000) / 1000 };
+/** Milésimo de segundo, sem nunca passar do fim do vídeo (arredondar 23,9667 para 23,967 quebrava o export, M4F-405). */
+function round(s: Segment, durationSec: number): Segment {
+  return { srcStart: Math.round(s.srcStart * 1000) / 1000, srcEnd: Math.min(durationSec, Math.round(s.srcEnd * 1000) / 1000) };
 }
 
 /** Pausa entre palavras que o corte "agressivo" tira (s) e margem mantida em volta da fala. */

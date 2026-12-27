@@ -20,7 +20,9 @@ describe('proposeScenes', () => {
 
   it('a chamada segue a fala em inglês e preserva o texto manual', () => {
     const en = wordsFrom('Please tell me what you can do for your community and what you want to see in the future.');
-    expect(of(proposeScenes(en, all, POP), 'end-cta')[0]?.text).toBe('Follow for more');
+    // v0.49: sem pedido, nenhuma chamada inventada; com pedido sem texto próprio, segue a língua da fala
+    expect(of(proposeScenes(en, all, POP), 'end-cta')).toHaveLength(0);
+    expect(of(proposeScenes(en, all, POP, { forbid: new Set(), emphasize: new Set(), title: null, cta: true }), 'end-cta')[0]?.text).toBe('Follow for more');
     const custom = proposeScenes(en, all, POP, {
       forbid: new Set(), emphasize: new Set(), title: null, cta: true, customCta: true,
     });
@@ -69,7 +71,8 @@ describe('proposeScenes', () => {
 
   it('chamada final nos últimos segundos e barra de progresso no vídeo todo', () => {
     const total = outputDuration(all);
-    const cta = of(pop, 'end-cta');
+    expect(of(pop, 'end-cta')).toHaveLength(0);
+    const cta = of(proposeScenes(words, all, POP, { forbid: new Set(), emphasize: new Set(), title: null, cta: true }), 'end-cta');
     expect(cta).toHaveLength(1);
     expect(cta[0]!.end).toBeCloseTo(total, 5);
     expect(cta[0]!.text).toBe(POP.cta);

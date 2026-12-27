@@ -1,6 +1,6 @@
 import { stylesOf } from '../editorial/ranges';
-import { buildExportPreflight } from '../editorial/export-preflight';
-import { AudioSample, AudioSampleSource, BufferTarget, CanvasSink, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH } from 'mediabunny';
+import { buildExportPreflight, fitSegmentsToSources } from '../editorial/export-preflight';
+import { AudioSample, AudioSampleSource, BufferTarget, CanvasSink, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, QUALITY_MEDIUM } from 'mediabunny';
 import { toAppError } from '../core/errors';
 import type { EditPlan } from '../core/types';
 import { outputDuration, outputToSource } from '../engine/timeline';
@@ -23,7 +23,11 @@ export interface ExportOptions {
   onProgress?: (fraction: number) => void;
   /** música de fundo decodificada (v0.26); entra só se o plano tem `music` */
   music?: DecodedAudio | null;
+  /** v0.49: 'small' gera um arquivo menor (mais compressão), a pedido da pessoa */
+  size?: ExportSize;
 }
+
+export type ExportSize = 'high' | 'small';
 
 export interface ExportResult {
   blob: Blob;
@@ -34,7 +38,8 @@ export interface ExportResult {
 }
 
 // Keep single-media export for backward compat, but also support multi via clipSources
-export async function exportPlan(media: OpenedMedia, audio: DecodedAudio | null, plan: EditPlan, opts: ExportOptions = {}): Promise<ExportResult> {
+export async function exportPlan(media: OpenedMedia, audio: DecodedAudio | null, rawPlan: EditPlan, opts: ExportOptions = {}): Promise<ExportResult> {
+  const plan = fitSegmentsToSources(rawPlan);
   try {
     buildExportPreflight(plan, new Set([plan.clips[0]?.id ?? 'c1']), audio !== null);
     if (opts.faceTracks && Object.keys(opts.faceTracks).length) {
@@ -51,9 +56,10 @@ export async function exportPlan(media: OpenedMedia, audio: DecodedAudio | null,
 export async function exportPlanMulti(
   clipSources: Map<string, ClipSource>,
   audio: DecodedAudio | null,
-  plan: EditPlan,
+  rawPlan: EditPlan,
   opts: ExportOptions = {},
 ): Promise<ExportResult> {
+  const plan = fitSegmentsToSources(rawPlan);
   try {
     buildExportPreflight(plan, new Set(clipSources.keys()), audio !== null);
     return await exportPlanUnsafeMulti(clipSources, audio, plan, opts);
@@ -78,10 +84,10 @@ async function exportPlanUnsafe(media: OpenedMedia, audio: DecodedAudio | null, 
   ctx.scale(scale, scale);
 
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
-  const videoSource = new CanvasSource(canvas, { codec: codecs.video, bitrate: QUALITY_HIGH });
+  const videoSource = new CanvasSource(canvas, { codec: codecs.video, bitrate: opts.size === 'small' ? QUALITY_MEDIUM : QUALITY_HIGH });
   output.addVideoTrack(videoSource, { frameRate: fps });
   const music = opts.music && plan.music ? opts.music : null;
-  const audioSource = audio || music ? new AudioSampleSource({ codec: 'aac', bitrate: 128_000 }) : null;
+  const audioSource = audio || music ? new AudioSampleSource({ codec: 'aac', bitrate: opts.size === 'small' ? 96_000 : 128_000 }) : null;
   if (audioSource) output.addAudioTrack(audioSource);
   await output.start();
 
@@ -140,10 +146,10 @@ async function exportPlanUnsafeMulti(
   ctx.scale(scale, scale);
 
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
-  const videoSource = new CanvasSource(canvas, { codec: codecs.video, bitrate: QUALITY_HIGH });
+  const videoSource = new CanvasSource(canvas, { codec: codecs.video, bitrate: opts.size === 'small' ? QUALITY_MEDIUM : QUALITY_HIGH });
   output.addVideoTrack(videoSource, { frameRate: fps });
   const music = opts.music && plan.music ? opts.music : null;
-  const audioSource = audio || music ? new AudioSampleSource({ codec: 'aac', bitrate: 128_000 }) : null;
+  const audioSource = audio || music ? new AudioSampleSource({ codec: 'aac', bitrate: opts.size === 'small' ? 96_000 : 128_000 }) : null;
   if (audioSource) output.addAudioTrack(audioSource);
   await output.start();
 

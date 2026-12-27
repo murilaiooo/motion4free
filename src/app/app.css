@@ -585,3 +585,4 @@
 .examples.flagged-words { max-height: 12rem; overflow: auto; }
 .caption-comparison { display: grid; gap: 4px; }
 .caption-comparison strong { color: var(--text-1); }
+.caption-repeat { display: grid; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--brand); background: var(--brand-soft); border-radius: var(--r-md); margin-bottom: var(--s-2); }

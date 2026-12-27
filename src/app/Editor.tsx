@@ -71,6 +71,7 @@ import { Dialog } from './Dialog';
 import { EditorWorkspace, WorkspaceControls } from './workbench/EditorWorkspace';
 import { MediaLibrary } from './workbench/MediaLibrary';
 import { buildExportPreflight } from '../editorial/export-preflight';
+import { cropWidthFraction } from '../render/framing';
 import { CompositionGuideControls, GuideOverlay, useCompositionGuide } from './workbench/CompositionGuides';
 
 export interface Session {
@@ -95,6 +96,9 @@ export interface Session {
 
 interface Result {
   url: string;
+  /** tamanho do MP4 em bytes e qualidade pedida (v0.49) */
+  bytes?: number;
+  size?: import('../media/export').ExportSize;
   name: string;
   degraded: boolean;
   codec: string;
@@ -301,7 +305,7 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
 
   // gancho para os testes automáticos (só no build de teste)
   useEffect(() => {
-    if (import.meta.env.VITE_FAKE_ASR === '1') (window as unknown as { __m4f: unknown }).__m4f = { plan, history, versions };
+    if (import.meta.env.VITE_FAKE_ASR === '1') (window as unknown as { __m4f: unknown }).__m4f = { plan, history, versions, setPlan: (next: EditPlan) => onHistory(commitEdit(history, next)) };
   }, [plan, history, versions]);
 
   // trecho desfeito (desfazer) ou removido: fecha o painel do trecho
@@ -642,7 +646,7 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
     }
   };
 
-  async function trackFaces(target: string | null): Promise<void> {
+  async function trackFaces(target: string | null, auto = false): Promise<void> {
     if (faceAbort.current) return;
     const ctrl = new AbortController();
     faceAbort.current = ctrl;
@@ -653,27 +657,46 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
       const refs = plan.clips.filter((clip) => !target || clip.id === target);
       const ids = new Set(refs.map((clip) => clip.id));
       const sources = new Map([...available].filter(([id]) => ids.has(id)));
-      const result = await analyzeFaces(sources, new Map(refs.map((clip) => [clip.id, clip.duration])), ctrl.signal, setFaceProgress);
+      const crops = new Map([...sources].map(([id, src]) => [id, cropWidthFraction(src.width, src.height, plan.output.width, plan.output.height)]));
+      const result = await analyzeFaces(sources, new Map(refs.map((clip) => [clip.id, clip.duration])), ctrl.signal, setFaceProgress, crops);
       if (ctrl.signal.aborted) return;
       const latest = latestFaceContext.current;
       if (latest.session.media !== session.media) return;
       const tracks = { ...latest.session.faceTracks };
       Object.assign(tracks, result.tracks);
-      if (result.withoutFaces.length) setFaceError(new AppError('ROSTOS_AUSENTES', result.withoutFaces.join(', ')));
+      const groups = new Set(result.groupShots);
+      if (groups.size) setFaceError(new AppError('ROSTOS_GRUPO', result.groupShots.join(', ')));
+      else if (result.withoutFaces.length && !auto) setFaceError(new AppError('ROSTOS_AUSENTES', result.withoutFaces.join(', ')));
       if (!Object.keys(result.tracks).length) return;
       const current = latest.history.present;
+      // na análise automática, um clipe que a pessoa já enquadrou à mão fica como está
       const nextHistory = commitEdit(latest.history, { ...current, clips: current.clips.map((clip) => {
         if (!result.tracks[clip.id]) return clip;
-        return { ...clip, framing: { ...(clip.framing ?? current.framing), mode: 'smart' as const } };
+        if (auto && clip.framing && clip.framing.mode !== 'smart') return clip;
+        const base = clip.framing ?? current.framing;
+        return { ...clip, framing: groups.has(clip.id) ? { ...base, mode: 'fit' as const, fill: 'blur' as const, zoom: 1, x: 0, y: 0 } : { ...base, mode: 'smart' as const } };
       }) });
       latest.onFaceTracks(tracks);
       latest.onHistory(nextHistory);
     } catch (err) {
-      if (!ctrl.signal.aborted) setFaceError(toAppError(err, 'ROSTOS_FALHOU'));
+      // automático: se o detector não carregar, o vídeo segue com o recorte do centro, sem alarme
+      if (!ctrl.signal.aborted && !auto) setFaceError(toAppError(err, 'ROSTOS_FALHOU'));
     } finally {
       if (faceAbort.current === ctrl) { faceAbort.current = null; setFaceProgress(null); }
     }
   }
+
+  // v0.49: no primeiro rascunho, quando o formato corta muito dos lados (ex.: conversa 16:9 → 9:16),
+  // procura os rostos sozinho. Antes o recorte ficava no centro e cortava os dois rostos pela metade.
+  const autoFaces = useRef(false);
+  useEffect(() => {
+    if (autoFaces.current || !initialReview || disabled) return;
+    if (session.faceTracks && Object.keys(session.faceTracks).length) return;
+    const crop = cropWidthFraction(session.media.width, session.media.height, plan.output.width, plan.output.height);
+    if (crop > 0.75) return;
+    autoFaces.current = true;
+    void trackFaces(null, true);
+  }, [initialReview, disabled]);
 
   const doUndo = useCallback(() => onHistory(undo(history)), [history, onHistory]);
   const doRedo = useCallback(() => onHistory(redo(history)), [history, onHistory]);
@@ -766,7 +789,7 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
     if ((selectedCut !== null || activeSelection) && narrow()) inspectorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [selectedCut, !!activeSelection]);
 
-  async function onExport() {
+  async function onExport(size: import('../media/export').ExportSize = 'high') {
     playerRef.current?.pause();
     setExportError(null);
     setExportOpen(true);
@@ -779,11 +802,11 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
       const available = multiSources ? new Set(multiSources.keys()) : new Set([plan.clips[0]!.id]);
       buildExportPreflight(plan, available, multiAudio !== null || (!!music && !!plan.music));
       const out = isMulti
-        ? await (await import('../media/export')).exportPlanMulti(multiSources!, multiAudio, plan, { music, faceTracks: session.faceTracks, onProgress: (f) => setExporting(f) }).then(r => ({ ...r, where: 'main' as const }))
-        : await exportInBackground(session.file, session.media, session.audio, plan, (f) => setExporting(f), music, session.faceTracks);
+        ? await (await import('../media/export')).exportPlanMulti(multiSources!, multiAudio, plan, { music, faceTracks: session.faceTracks, size, onProgress: (f) => setExporting(f) }).then(r => ({ ...r, where: 'main' as const }))
+        : await exportInBackground(session.file, session.media, session.audio, plan, (f) => setExporting(f), music, session.faceTracks, size);
       if (result) URL.revokeObjectURL(result.url);
       const base = session.fileName.replace(/\.[^.]+$/, '');
-      setResult({ url: URL.createObjectURL(out.blob), name: `${base}-${plan.style.id}-motion4free.mp4`, degraded: out.degraded, codec: out.codec, where: out.where, style: plan.style.name, fontWarning: out.fontWarning, emojiWarning: out.emojiWarning });
+      setResult({ bytes: out.blob.size, size, url: URL.createObjectURL(out.blob), name: `${base}-${plan.style.id}-motion4free.mp4`, degraded: out.degraded, codec: out.codec, where: out.where, style: plan.style.name, fontWarning: out.fontWarning, emojiWarning: out.emojiWarning });
     } catch (err) {
       setExportError(toAppError(err, 'EXPORTACAO_FALHOU'));
     } finally {
@@ -1203,7 +1226,7 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
             <div className="edges">
               <label>
                 Início do corte (s)
-                <input key={`s${cut.start}`} type="number" step="0.05" min={0} defaultValue={cut.start} data-testid="cut-start" onBlur={(e) => setEdge('start', e.target.valueAsNumber)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+                <input key={`s${cut.start}`} type="number" step="any" min={0} defaultValue={cut.start} data-testid="cut-start" onBlur={(e) => setEdge('start', e.target.valueAsNumber)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
               </label>
               <span className="nudges">
                 <button className="sm" onClick={() => nudge('start', -0.1)} data-testid="cut-start-minus">
@@ -1215,7 +1238,7 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
               </span>
               <label>
                 Fim do corte (s)
-                <input key={`e${cut.end}`} type="number" step="0.05" min={0} defaultValue={cut.end} data-testid="cut-end" onBlur={(e) => setEdge('end', e.target.valueAsNumber)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+                <input key={`e${cut.end}`} type="number" step="any" min={0} defaultValue={cut.end} data-testid="cut-end" onBlur={(e) => setEdge('end', e.target.valueAsNumber)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
               </label>
               <span className="nudges">
                 <button className="sm" onClick={() => nudge('end', -0.1)} data-testid="cut-end-minus">
@@ -1386,7 +1409,12 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
               <a className="btn primary lg" href={result.url} download={result.name} data-testid="download" data-export-where={result.where} data-style={result.style}>
                 <Download size={16} aria-hidden /> Baixar vídeo
               </a>
-              <p className="hint result-name">{result.name}</p>
+              <p className="hint result-name">{result.name}{result.bytes ? ` · ${formatBytes(result.bytes)}` : ''}</p>
+              {result.size !== 'small' && (
+                <button type="button" className="sm ghost" data-export-size="small" onClick={() => void onExport('small')}>
+                  Gerar um arquivo menor (um pouco menos nítido)
+                </button>
+              )}
             </section>
           )}
         </div>

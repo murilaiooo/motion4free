@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Caption, Segment, Word } from '../core/types';
-import { activeToken, buildTranscript, findCaptions, flaggedWords, pageOfCaption, paginate, type TranscriptBlock } from '../editorial/transcript';
+import { activeToken, buildTranscript, findCaptions, flaggedWords, pageOfCaption, paginate, repeatedCorrection, type TranscriptBlock } from '../editorial/transcript';
 
 const PER_PAGE = 80;
 const fmt = (s: number) => `${s.toFixed(2).replace('.', ',')} s`;
@@ -42,7 +42,22 @@ export function Transcript({ words, captions, segments, time, playing, onSeek, o
   const latest = useRef({ onSeek, onChange, disabled });
   latest.current = { onSeek, onChange, disabled };
   const seek = useCallback((t: number) => latest.current.onSeek(t), []);
-  const edit = useCallback((id: string, text: string) => latest.current.onChange(new Map([[id, text]])), []);
+  const [repeat, setRepeat] = useState<{ from: string; to: string; ids: string[] } | null>(null);
+  const captionsRef = useRef(captions);
+  captionsRef.current = captions;
+  const edit = useCallback((id: string, text: string) => {
+    const list = captionsRef.current;
+    const before = list.find((c) => c.id === id)?.text ?? '';
+    latest.current.onChange(new Map([[id, text]]));
+    const found = repeatedCorrection(list, id, before, text);
+    setRepeat(found ? { from: found.from, to: found.to, ids: [...found.changes.keys()] } : null);
+  }, []);
+  // a sugestão vale para as legendas de agora: recalcula quando o plano muda (desfazer, estilo)
+  const repeatChanges = useMemo(() => {
+    if (!repeat) return null;
+    const hits = findCaptions(captions, repeat.from, repeat.to, true).filter((r) => r.after !== r.text);
+    return hits.length ? new Map(hits.map((r) => [r.id, r.after])) : null;
+  }, [repeat, captions]);
   const open = useCallback((id: string) => !latest.current.disabled && setEditing(id), []);
   const close = useCallback(() => setEditing(null), []);
 
@@ -105,6 +120,15 @@ export function Transcript({ words, captions, segments, time, playing, onSeek, o
           <button type="button" className="example" key={`${w.id}:${w.index}`} onClick={() => locate(w.id, w.start)}>{fmt(w.start)}: {w.text}</button>
         ))}</div>
       </details>}
+      {repeat && repeatChanges && <div className="caption-repeat" role="status" data-testid="caption-repeat">
+        <p className="hint">{repeatChanges.size === 1
+          ? `“${repeat.from}” aparece em mais 1 legenda. Corrigir para “${repeat.to}” também?`
+          : `“${repeat.from}” aparece em mais ${repeatChanges.size} legendas. Corrigir para “${repeat.to}” também?`}</p>
+        <div className="caption-actions">
+          <button className="sm" data-repeat="apply" disabled={disabled} onClick={() => { onChange(repeatChanges); setRepeat(null); }}>Corrigir todas ({repeatChanges.size})</button>
+          <button className="sm ghost" data-repeat="dismiss" onClick={() => setRepeat(null)}>Só esta</button>
+        </div>
+      </div>}
       <div className="caption-search">
         <input id="caption-search" type="search" placeholder="Buscar nas legendas" aria-label="Buscar nas legendas"
           maxLength={120} value={query} onChange={e => { setQuery(e.target.value); setCursor(-1); if (!e.target.value.trim()) setReplacement(''); }}

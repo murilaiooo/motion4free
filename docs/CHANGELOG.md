@@ -1,3 +1,15 @@
+## 0.49.0 | Correções do teste da 0.48
+
+- Exportar voltou a funcionar quando o fim do último pedaço era arredondado para depois do fim do vídeo (M4F-405 nos dois testes). O app apara diferenças de até 50 ms e o texto do erro deixou de prometer um botão de reconectar que não existe.
+- Depois de corrigir uma palavra à mão, o app mostra “Corrigir todas” quando o mesmo erro aparece em outras legendas, preservando a maiúscula no início da frase.
+- Voltar ao início durante as perguntas mantém a preparação do vídeo. O início mostra o progresso com “Continuar” e “Descartar”. Mudar a legenda nas configurações no meio da preparação oferece recomeçar com a nova escolha.
+- O início avisa o tamanho do download do modelo de legenda antes da primeira vez e oferece a Rápida com um clique.
+- No primeiro rascunho em formato bem mais estreito que o vídeo, o app procura os rostos sozinho. Quando duas pessoas não cabem juntas, mostra o quadro inteiro com fundo desfocado (M4F-115).
+- O título automático de abertura sai do que é falado nos primeiros segundos. A chamada final só aparece quando pedida. Números pequenos no meio da frase deixam de virar número gigante.
+- Clipes com a mesma abertura e o mesmo assunto contam como repetidos. O título usa a frase de abertura quando ela é um bom gancho, e o motivo cita essa abertura.
+- Depois de exportar, o painel mostra o tamanho do arquivo e oferece gerar um arquivo menor.
+- Textos que apareciam em português no modo inglês: rodapé, avisos da edição, contagem de projetos e diagnósticos.
+
 ## 0.48.0 | Revisão de legendas antes da exportação
 
 - A tradução tenta carregar o motor e o modelo pelo próprio site antes de recorrer aos servidores externos.

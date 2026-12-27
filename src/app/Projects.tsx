@@ -134,7 +134,7 @@ export function ProjectsList(props: Props) {
       <header className="projects-head">
         <h2 id="projects-title" tabIndex={-1} data-testid="projects-title">Meus projetos</h2>
         <span className="hint tnum">
-          {projects.length} {projects.length === 1 ? 'projeto' : 'projetos'} · {formatBytes(total)}
+          {projects.length === 1 ? `1 projeto · ${formatBytes(total)}` : `${projects.length} projetos · ${formatBytes(total)}`}
         </span>
         <label className="btn sm ghost" data-testid="project-restore-label" title="Restaurar cópia salva no computador">
           <Upload size={14} aria-hidden /> Restaurar backup

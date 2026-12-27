@@ -134,6 +134,9 @@ export function applyStyle(plan: EditPlan, ctx: EditContext, styleId: string): E
  * legendas no tamanho do estilo e cenas propostas de novo com proibições e destaques.
  * Gancho: mantém o que a pessoa escolheu antes; se o pedido quer gancho e não há escolha, usa o melhor candidato.
  */
+/** Até quantos segundos depois da primeira fala o gancho automático pode começar. */
+export const OPENING_HOOK_SEC = 6;
+
 export function applyBrief(plan: EditPlan, ctx: EditContext, raw: CreativeBrief): EditPlan {
   plan = sourcePlanForRebuild(plan);
   // tipo de conteúdo: o do pedido (ou null = "nenhum"); sem menção, continua o escolhido antes (v0.12)
@@ -146,7 +149,13 @@ export function applyBrief(plan: EditPlan, ctx: EditContext, raw: CreativeBrief)
   const restyled = !!incoming.hookStyle && incoming.hookStyle !== plan.brief.hookStyle;
   let hook: Hook | null = incoming.hook ?? (restyled ? null : plan.brief.hook);
   if (!hook && incoming.wantsHook) {
-    const best = pickHook(findHooks(ctx.words), incoming.hookStyle);
+    // Sem estilo pedido, o título de abertura sai do que é falado no começo (v0.49): o teste da v0.48
+    // abriu com uma pergunta do meio do vídeo, que não batia com a voz dos primeiros segundos.
+    const first = ctx.words.find((w) => w.text.trim())?.start ?? 0;
+    const pool = incoming.hookStyle && incoming.hookStyle !== 'auto'
+      ? findHooks(ctx.words)
+      : findHooks(ctx.words, 20).filter((c) => c.start <= first + OPENING_HOOK_SEC);
+    const best = pickHook(pool, incoming.hookStyle);
     hook = best ? { text: best.text, wordIds: best.wordIds } : null;
   }
   const production = incoming.production ?? plan.brief.production;

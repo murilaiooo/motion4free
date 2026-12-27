@@ -55,10 +55,10 @@ function Footer() {
         Código aberto · sem cadastro · sem anúncios ·{' '}
         <a href="licencas-fontes.txt" target="_blank" rel="noreferrer">
           licenças das fontes
-        </a>{' '}
-        e{' '}
+        </a>
+        {' · '}
         <a href="licencas-icones.txt" target="_blank" rel="noreferrer">
-          dos ícones
+          licenças dos ícones
         </a>
       </span>
     </footer>
@@ -211,6 +211,7 @@ export function Landing({
   onMode,
   onLongFile,
   clipResume,
+  prepResume,
 }: {
   onFile: (files: File[]) => void;
   busy: boolean;
@@ -226,6 +227,8 @@ export function Landing({
   onLongFile?: (file: File) => void;
   /** aviso "voltar aos clipes" quando há um trabalho de clipes aberto */
   clipResume?: ReactNode;
+  /** v0.49: vídeo sendo preparado enquanto a pessoa está no início */
+  prepResume?: ReactNode;
 }) {
   const [over, setOver] = useState<LandingMode | null>(null);
   const privacy = usePrivacyStatus();
@@ -285,6 +288,7 @@ export function Landing({
               </p>
 
               {notices}
+              {prepResume}
               {clipResume}
 
               {pendingName ? (

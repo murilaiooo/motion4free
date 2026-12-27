@@ -11,7 +11,32 @@ export interface ExportPreflight {
   warnings: string[];
 }
 
-export function buildExportPreflight(plan: EditPlan, availableSources: ReadonlySet<string>, hasAudio: boolean): ExportPreflight {
+/** Folga de arredondamento (até meio passo de 0,1 s do editor): um trecho que passa do fim do arquivo por menos que isto é aparado. */
+export const SOURCE_EDGE_TOLERANCE_SEC = 0.05;
+
+/**
+ * Prende cada trecho dentro do arquivo de onde ele vem. Planos antigos e trechos arredondados ao
+ * milésimo podiam terminar 0,3 ms depois do fim do vídeo (ex.: 23,967 com o vídeo em 23,9667) e o
+ * export recusava o plano com M4F-405 mesmo com o arquivo presente. Só apara quando o excesso é
+ * menor que SOURCE_EDGE_TOLERANCE_SEC; um trecho realmente fora de qualquer arquivo continua inválido.
+ */
+export function fitSegmentsToSources(plan: EditPlan): EditPlan {
+  const spans = clipLayout(plan.clips);
+  let changed = false;
+  const segments = plan.segments.map((segment) => {
+    const span = spans.find((s) => segment.srcStart >= s.start - SOURCE_EDGE_TOLERANCE_SEC && segment.srcEnd <= s.end + SOURCE_EDGE_TOLERANCE_SEC && segment.srcStart < s.end);
+    if (!span) return segment;
+    const srcStart = Math.max(segment.srcStart, span.start);
+    const srcEnd = Math.min(segment.srcEnd, span.end);
+    if (srcStart === segment.srcStart && srcEnd === segment.srcEnd) return segment;
+    changed = true;
+    return { ...segment, srcStart, srcEnd };
+  }).filter((segment) => segment.srcEnd > segment.srcStart);
+  return changed ? { ...plan, segments } : plan;
+}
+
+export function buildExportPreflight(rawPlan: EditPlan, availableSources: ReadonlySet<string>, hasAudio: boolean): ExportPreflight {
+  const plan = fitSegmentsToSources(rawPlan);
   const parsed = editPlanSchema.safeParse(plan);
   if (!parsed.success) throw new AppError('EXPORTACAO_PLANO', parsed.error.issues.map(issue => issue.path.join('.')).slice(0, 3).join(', '));
   const sourceIds = new Set<string>();

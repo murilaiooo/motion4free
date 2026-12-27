@@ -264,7 +264,11 @@ export function proposeScenes(words: Word[], segments: Segment[], style: StyleDN
     const special = /[%$]/.test(num.value);
     const lastOfNumber = i + num.consumed - 1;
     const label = endsSentence(ws[lastOfNumber]!.raw) ? '' : phrase(ws, i + num.consumed, 5, 28).text.toLowerCase();
-    if (num.value.length > 12 || (!special && (num.n < 2 || (!label && !boosted.has('big-number'))))) continue;
+    // v0.49: números pequenos no meio da frase ("falhou 2 vezes") são fala comum de conversa, não um dado.
+    // Abaixo de 10 só viram número gigante quando abrem a frase ("3 dicas rápidas"), com unidade (%/$)
+    // ou quando a pessoa pediu destaque de números.
+    const opensSentence = sentenceOf.get(i)?.[0] === i;
+    if (num.value.length > 12 || (!special && (num.n < 2 || (!label && !boosted.has('big-number')) || (num.n < 10 && !opensSentence && !boosted.has('big-number'))))) continue;
     numbers.push({ scene: { kind: 'big-number', value: num.value, label, ...dur(ws[i]!.start - 0.15, R.sceneSec) }, priority: boosted.has('big-number') ? 92 : 80 });
     i = lastOfNumber;
   }
@@ -350,8 +354,9 @@ export function proposeScenes(words: Word[], segments: Segment[], style: StyleDN
     candidates.push({ scene: { kind: 'quote', text: capitalize(text), ...dur(start, Math.min(4.5, Math.max(1.5, b.end + 0.3 - start))) }, priority: boosted.has('quote') ? 91 : 70 });
   }
 
-  // chamada final
-  if (total >= (opts.cta ? 3 : 8) && !opts.forbid.has('end-cta')) {
+  // chamada final: só quando a pessoa pediu (v0.49). Antes o app inventava "Salve para não esquecer"
+  // no fim de qualquer vídeo com 8 s ou mais, e o teste da v0.48 apontou isso como texto inventado.
+  if (opts.cta && total >= 3 && !opts.forbid.has('end-cta')) {
     const text = opts.customCta ? style.cta : automaticCta(style.cta, tokens.join(' '));
     if (text) candidates.push({ scene: { kind: 'end-cta', text, ...dur(total - Math.min(2.4, R.sceneSec + 0.4), 10) }, priority: 95 });
   }
@@ -389,7 +394,8 @@ export function proposeScenes(words: Word[], segments: Segment[], style: StyleDN
     const prev = highlights.at(-1);
     const word = w ? strip(w.raw).slice(0, 30) : '';
     const inQuote = w && quotes.some((q) => w.start < q.end && w.end > q.start);
-    if (w && bestScore >= (boosted.has('highlight-word') ? 0.5 : 0.75) && !inQuote && w.start - lastKw >= R.keywordEverySec && (!prev || sceneKey(prev) !== `highlight-word|${word.toLowerCase()}`)) {
+    // um número sozinho na tela ("2") não diz nada: não vira palavra em destaque (v0.49)
+    if (w && !/^[\d.,]+$/.test(word) && bestScore >= (boosted.has('highlight-word') ? 0.5 : 0.75) && !inQuote && w.start - lastKw >= R.keywordEverySec && (!prev || sceneKey(prev) !== `highlight-word|${word.toLowerCase()}`)) {
       highlights.push({ kind: 'highlight-word', text: word, ...dur(w.start, w.end - w.start + 0.5) });
       lastKw = w.start;
     }
