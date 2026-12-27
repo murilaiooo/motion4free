@@ -196,6 +196,7 @@ interface EditorProps {
   onVersions: (v: PlanVersion[]) => void;
   disabled: boolean;
   saveState: SaveState;
+  onRetrySave?: () => void;
   /** modelo que fez a legenda (v0.8), quando o vídeo acabou de ser transcrito */
   asrModel?: string | null;
   onReplaceFile: (f: File | File[]) => void;
@@ -214,7 +215,7 @@ interface EditorProps {
   musicLoading?: boolean;
 }
 
-export function Editor({ session, history, onHistory, onFaceTracks, versions, onVersions, disabled, saveState, asrModel, onReplaceFile, onAddClips, notices, noticeCount = 0, projectMenu, initialReview = false, music = null, onPickMusic, musicLoading = false }: EditorProps) {
+export function Editor({ session, history, onHistory, onFaceTracks, versions, onVersions, disabled, saveState, onRetrySave, asrModel, onReplaceFile, onAddClips, notices, noticeCount = 0, projectMenu, initialReview = false, music = null, onPickMusic, musicLoading = false }: EditorProps) {
   const plan = history.present;
   const latestFaceContext = useRef({ history, session, onFaceTracks, onHistory });
   latestFaceContext.current = { history, session, onFaceTracks, onHistory };
@@ -851,6 +852,7 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
       <TopBar
         fileName={session.fileName}
         saveState={saveState}
+        onRetrySave={onRetrySave}
         canUndo={canUndo(history)}
         canRedo={canRedo(history)}
         onUndo={doUndo}

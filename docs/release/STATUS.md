@@ -1,4 +1,14 @@
-# Estado real do release Motion4Free — 24/10/2026
+# Estado do Motion4Free
+
+**26/12/2026 · Candidata 0.46.0 · Base 7349c40 · Sem publicação**
+
+O editor mantém a sessão aberta quando a gravação falha. A biblioteca permite procurar por nome ou arquivo. O retorno ao criador de clipes independe da aba de ajuda selecionada na página inicial.
+
+- TypeScript, build de produção, auditoria de licenças, verificação dos arquivos e 2.045 testes unitários passaram no Linux.
+- No Chromium 158, o teste de armazenamento recusou a escrita de project.json, cancelou a saída, restabeleceu a escrita e verificou a legenda após reabrir o projeto. O teste longo usou vídeo sintético de 122 s e transcrição simulada.
+- FFprobe identificou H.264 a 1080 × 1920 e AAC nos dois MP4 de teste. O primeiro tem 3,10 s de vídeo e 3,136 s de áudio. Após restaurar um corte, os tempos são 4,433 s e 4,48 s. Os dois arquivos foram decodificados com FFmpeg sem erros.
+- Para repetir, execute npm ci, npm test, npm run build, npm run fixture e npm run e2e -- studio.spec.ts visual.spec.ts editor.spec.ts project-recovery.spec.ts projects-navigation.spec.ts issue4-project-backup.spec.ts primeiro-mp4.spec.ts v034.spec.ts. Use CHROMIUM_PATH para indicar o navegador local.
+- Aceite pendente no Brave para Windows com fala real. Edite uma legenda, volte a Meus projetos, pesquise o arquivo, reabra e baixe o MP4. Confira o som e as legendas no início e no final. Em um vídeo longo, abra um trecho no editor e volte à lista de sugestões. Confirme o sentido dos cortes antes da publicação. A suíte com transcrição simulada não avalia a qualidade da fala nem o sincronismo percebido.
 
 **03/11/2026 — #172, candidata v0.45.4.** Nova tradução local registra a revisão de origem e distingue correções manuais. O teste russo → português usa pesos reais e duas frases sintéticas. Teste no Brave: traduza, corrija uma legenda, baixe o SRT, reabra o projeto e alterne para a faixa original.
 

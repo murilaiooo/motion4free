@@ -86,6 +86,7 @@ export function Logo({ size = 28 }: { size?: number }) {
 interface Props {
   fileName: string;
   saveState: SaveState;
+  onRetrySave?: () => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -101,7 +102,7 @@ interface Props {
   workspaceControls?: ReactNode;
 }
 
-export function TopBar({ fileName, saveState, canUndo, canRedo, onUndo, onRedo, onExport, exporting, exportDisabled, menu, workspaceControls }: Props) {
+export function TopBar({ fileName, saveState, onRetrySave, canUndo, canRedo, onUndo, onRedo, onExport, exporting, exportDisabled, menu, workspaceControls }: Props) {
   const project = fileName.replace(/\.[^.]+$/, '');
   return (
     <header className="topbar">
@@ -117,21 +118,27 @@ export function TopBar({ fileName, saveState, canUndo, canRedo, onUndo, onRedo, 
               {project}
             </span>
           )}
-          <span className={`save-state ${saveState}`} data-testid={saveState === 'saved' ? 'saved' : 'saving'}>
-            {saveState === 'saved' ? (
-              <>
-                <Check size={13} aria-hidden /> Salvo neste navegador
-              </>
-            ) : saveState === 'saving' ? (
-              <>
-                <span className="dot" aria-hidden /> Salvando…
-              </>
-            ) : (
-              <>
-                <CloudOff size={13} aria-hidden /> Não salva neste navegador
-              </>
-            )}
-          </span>
+          {onRetrySave ? (
+            <button className="save-retry ghost sm" onClick={onRetrySave} data-testid="save-retry">
+              <CloudOff size={14} aria-hidden /> Falha ao salvar · Tentar de novo
+            </button>
+          ) : (
+            <span role="status" className={`save-state ${saveState}`} data-testid={saveState === 'saved' ? 'saved' : 'saving'}>
+              {saveState === 'saved' ? (
+                <>
+                  <Check size={13} aria-hidden /> Salvo neste navegador
+                </>
+              ) : saveState === 'saving' ? (
+                <>
+                  <span className="dot" aria-hidden /> Salvando…
+                </>
+              ) : (
+                <>
+                  <CloudOff size={13} aria-hidden /> Não salva neste navegador
+                </>
+              )}
+            </span>
+          )}
         </div>
       </div>
       <div className="topbar-right">

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import './library.css';
 
@@ -11,7 +11,7 @@ const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]
 export function Dialog({ title, onClose, children, wide = false, testId, className = '' }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; testId?: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current;
     first?.focus();

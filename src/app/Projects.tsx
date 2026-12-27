@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, FileVideo, FolderOpen, HardDrive, Pencil, Trash2, TriangleAlert, Upload, X } from 'lucide-react';
 import { formatBytes, formatClock, formatWhen } from '../core/bytes';
 import { NAME_MAX, type ProjectSummary } from '../core/project-library';
@@ -117,14 +117,22 @@ function ProjectCard({ p, busy, onOpen, onRename, onDuplicate, onBackup, onDelet
   );
 }
 
+function normalize(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 /** "Meus projetos" na primeira tela: cada projeto salvo neste navegador, com abrir, renomear, duplicar e apagar. */
 export function ProjectsList(props: Props) {
   const { projects, onStorage } = props;
+  const [search, setSearch] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  const query = normalize(search.trim());
+  const matches = !query ? projects : projects.filter((p) => normalize(p.name).includes(query) || normalize(p.video.name).includes(query));
   const total = projects.reduce((s, p) => s + p.sizeBytes, 0);
   return (
     <section className="projects" aria-labelledby="projects-title" data-testid="projects">
       <header className="projects-head">
-        <h2 id="projects-title">Meus projetos</h2>
+        <h2 id="projects-title" tabIndex={-1} data-testid="projects-title">Meus projetos</h2>
         <span className="hint tnum">
           {projects.length} {projects.length === 1 ? 'projeto' : 'projetos'} · {formatBytes(total)}
         </span>
@@ -136,13 +144,21 @@ export function ProjectsList(props: Props) {
           <HardDrive size={14} aria-hidden /> Ver armazenamento
         </button>
       </header>
+      {projects.length > 0 && (
+        <div className="project-filter">
+          <input ref={field} type="search" placeholder="Buscar projeto ou arquivo" aria-label="Buscar projeto ou arquivo" data-testid="project-search"
+            value={search} onChange={(event) => setSearch(event.target.value)} />
+          {search && <button className="ghost sm" data-testid="clear-search" onClick={() => { setSearch(''); field.current?.focus(); }}>Limpar</button>}
+          <span role="status" className="hint">{query && (matches.length ? matches.length + ' / ' + projects.length : 'Nenhum projeto encontrado.')}</span>
+        </div>
+      )}
       {projects.length === 0 ? (
         <p className="projects-empty" data-testid="projects-empty">
           Nenhum projeto ainda. Escolha um vídeo acima: ele fica salvo aqui sozinho, para você continuar de onde parou.
         </p>
       ) : (
         <ul className="proj-grid">
-          {projects.map((p) => (
+          {matches.map((p) => (
             <ProjectCard key={p.id} p={p} {...props} />
           ))}
         </ul>

@@ -50,6 +50,7 @@ const Evaluate = lazy(() => import('./Evaluate').then((m) => ({ default: m.Evalu
 import { ErrorBox } from './ErrorBox';
 import { Gallery } from './Gallery';
 import { setUserBackdropFile } from './thumb-backdrop';
+import { Dialog } from './Dialog';
 import { Landing, Processing, type LandingMode } from './Landing';
 import type { ClipWork } from './ClipMaker';
 import { releaseWork } from './clip-work';
@@ -192,7 +193,18 @@ function EditorApp() {
   const [music, setMusic] = useState<DecodedAudio | null>(null);
   const [musicLoading, setMusicLoading] = useState(false);
   const musicFor = useRef<string | null>(null);
-  const saveFailed = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [blockedExit, setBlockedExit] = useState<'close' | File[] | null>(null);
+  const dirty = !!session && !!history && (history !== savedFor || versions !== versionsSaved);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   /** A análise e a inclusão de clipes são uma operação única; duas chamadas não podem usar o mesmo histórico inicial. */
   const addingClips = useRef(false);
   /** gravações no OPFS em fila: salvar, copiar vídeo, renomear e apagar nunca se atropelam */
@@ -238,6 +250,8 @@ function EditorApp() {
   }, []);
 
   function resetSession() {
+    setSaveFailed(false);
+    setBlockedExit(null);
     musicFor.current = null;
     setMusic(null);
     setMusicLoading(false);
@@ -533,14 +547,14 @@ function EditorApp() {
     return check.problems.some((p) => p.kind !== 'unreadable') ? check : null;
   }
 
-  async function onFile(f: File | File[], force = false, limitsChecked = false) {
+  async function onFile(f: File | File[], force = false, limitsChecked = false, discard = false) {
     setStatus({ kind: 'idle' });
     setFlash(null);
     const files = Array.isArray(f) ? f : [f];
     if (!files.length) return;
     setImportWarn(null);
     const primary = files[0]!;
-    setUserBackdropFile(primary);
+
     if (pending) {
       const savedClips = referencedClips(pending.project);
       const relinkClips = savedClips.length > 1 || (savedClips.length === 1 && savedClips[0]!.id !== 'c1');
@@ -585,9 +599,10 @@ function EditorApp() {
     setSpaceWarn(null);
     // trocar de vídeo no editor: o projeto atual fica salvo (com a miniatura atualizada)
     if (session && history && projectId) {
-      await saveNow();
-      void storeThumb(projectId, session.media, history.present);
+      if (!discard && !(await saveNow())) return setBlockedExit(files);
+      if (!discard) void storeThumb(projectId, session.media, history.present);
     }
+    setUserBackdropFile(primary);
     setFileName(primary.name);
     musicFor.current = null;
     setMusic(null);
@@ -716,7 +731,7 @@ function EditorApp() {
       // depois "aberto por último", e só então a cópia do vídeo, que pode levar vários segundos ou não caber.
       // Antes a cópia ia primeiro: fechar a aba durante ela deixava uma pasta sem dados ("Projeto que não abre").
       const first = snapshot(opened, h, noVersions);
-      saveFailed.current = false;
+      setSaveFailed(false);
       void enqueue(() => saveProjectData(fs, id, first, projectTitle, first.savedAt)).then(
         () => {
           setSavedFor((cur) => cur ?? h);
@@ -730,7 +745,7 @@ function EditorApp() {
         },
         (err) => {
           // sem os dados do projeto, uma cópia do vídeo só ocuparia espaço
-          saveFailed.current = true;
+          setSaveFailed(true);
           setCopy('failed');
           notify(toAppError(err, 'SALVAR_FALHOU'));
         },
@@ -895,8 +910,9 @@ function EditorApp() {
   }
 
   /** Grava agora o que ainda não foi salvo (antes de fechar ou trocar de projeto). */
-  async function saveNow(): Promise<void> {
-    if (!fs || !session || !history || !projectId || (history === savedFor && versions === versionsSaved)) return;
+  async function saveNow(): Promise<boolean> {
+    if (!dirty) return true;
+    if (!fs || !session || !history || !projectId) return false;
     const project = snapshot(session, history, versions);
     const id = projectId;
     const name = projectName || nameFromFile(session.fileName);
@@ -904,25 +920,28 @@ function EditorApp() {
       await enqueue(() => saveProjectData(fs, id, project, name, project.savedAt));
       setSavedFor(history);
       setVersionsSaved(versions);
+      setSaveFailed(false);
+      if (copy === 'done') setNotices((list) => list.filter((n) => n.key !== 'SALVAR_FALHOU'));
+      return true;
     } catch (err) {
-      if (saveFailed.current) return;
-      saveFailed.current = true;
+      setSaveFailed(true);
       notify(toAppError(err, 'SALVAR_FALHOU'));
+      return false;
     }
   }
 
   // Salva automaticamente a cada mudança (com pequena espera para agrupar edições rápidas).
   useEffect(() => {
-    if (!session || !history || !projectId || !storageAvailable() || (history === savedFor && versions === versionsSaved)) return;
+    if (!dirty || !projectId || !storageAvailable() || blockedExit) return;
     const timer = setTimeout(() => void saveNow(), 300);
     return () => clearTimeout(timer);
-  }, [session, history, savedFor, versions, versionsSaved, projectId]);
+  }, [session, history, dirty, versions, projectId, blockedExit]);
 
   /** "Fechar projeto": volta para Meus projetos; o projeto continua salvo. */
-  async function closeProject() {
+  async function closeProject(discard = false) {
     if (session && history && projectId) {
-      await saveNow();
-      await storeThumb(projectId, session.media, history.present);
+      if (!discard && !(await saveNow())) return setBlockedExit('close');
+      if (!discard) await storeThumb(projectId, session.media, history.present);
     }
     if (fs) await enqueue(() => setCurrent(fs, null)).catch(() => undefined);
     resetSession();
@@ -1026,7 +1045,7 @@ function EditorApp() {
   const busy = status.kind === 'working';
   const openStorage = () => openSettings('armazenamento');
   const saved = !!history && savedFor === history && versionsSaved === versions && copy === 'done';
-  const saveState: SaveState = saved ? 'saved' : storageAvailable() && copy !== 'failed' ? 'saving' : 'off';
+  const saveState: SaveState = saved ? 'saved' : !saveFailed && storageAvailable() && copy !== 'failed' ? 'saving' : 'off';
 
   const pendingClips = pending ? referencedClips(pending.project) : [];
   const pendingMulti = pendingClips.length > 1 || (pendingClips.length === 1 && pendingClips[0]!.id !== 'c1');
@@ -1086,8 +1105,24 @@ function EditorApp() {
     </>
   );
 
+  function resumeExit(discard: boolean) {
+    setBlockedExit(null);
+    if (blockedExit === 'close') void closeProject(discard);
+    else if (blockedExit) void onFile(blockedExit, true, true, discard);
+  }
+
   const overlays = (
     <>
+      {blockedExit && (
+        <Dialog title="Alterações não salvas" onClose={() => setBlockedExit(null)} testId="save-guard">
+          <p><b className="code">M4F-601</b> · O navegador não gravou as últimas alterações. Se sair agora, você vai perdê-las.</p>
+          <div className="m4f-dialog-actions">
+            <button className="ghost danger" onClick={() => resumeExit(true)} data-testid="discard-save">Sair sem salvar</button>
+            <button data-autofocus onClick={() => setBlockedExit(null)}>Continuar editando</button>
+            {fs && <button className="primary" onClick={() => resumeExit(false)} data-testid="retry-save">Tentar salvar e sair</button>}
+          </div>
+        </Dialog>
+      )}
       <SettingsHost
         precision={precision}
         storage={storage}
@@ -1112,12 +1147,13 @@ function EditorApp() {
           onVersions={setVersions}
           disabled={busy}
           saveState={saveState}
+          onRetrySave={dirty && saveFailed && fs ? () => void saveNow() : undefined}
           asrModel={asrModel}
           initialReview={firstDraft}
           music={music}
           musicLoading={musicLoading}
           onPickMusic={pickMusic}
-          onReplaceFile={(f: File|File[]) => void onFile(f as any)}
+          onReplaceFile={(f: File|File[]) => void onFile(f)}
           onAddClips={(files: File[]) => void onAddClips(files)}
           projectMenu={
             <ProjectMenu
@@ -1125,7 +1161,7 @@ function EditorApp() {
               busy={busy}
               canSave={!!fs && !!projectId}
               onRename={(n) => projectId && void rename(projectId, n)}
-              onReplaceFile={(f) => void onFile(Array.isArray(f) ? f : [f] as any)}
+              onReplaceFile={(f) => void onFile(f)}
               onClose={() => void closeProject()}
               onDelete={() => projectId && void askDelete({ id: projectId, name: projectName || nameFromFile(session.fileName), videoName: session.fileName, sizeBytes: null })}
               onStorage={openStorage}
@@ -1203,7 +1239,6 @@ function EditorApp() {
         pendingName={pending?.project.video.name ?? null}
         pendingClipCount={pendingMulti ? pendingClips.length : undefined}
         options={!pending && <AsrPrecisionSummary precision={precision} disabled={busy} />}
-        onStorage={openStorage}
         focusProjects={focusProjects}
         onProjectsFocused={() => setFocusProjects(false)}
         mode={mode}
@@ -1211,7 +1246,7 @@ function EditorApp() {
         onLongFile={(f) => void onLongFile(f)}
         clipResume={
           clipWork &&
-          mode === 'clipes' && (
+          !pending && (
             <div className="lp-resume" data-testid="clips-resume">
               <span>
                 Clipes de <b>{clipWork.long.file.name}</b> continuam abertos ({clipWork.items.filter((it) => it.job.kind === 'done').length} prontos).

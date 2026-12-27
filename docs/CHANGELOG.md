@@ -1,3 +1,10 @@
+## 0.46.0 — Biblioteca e recuperação da edição
+
+- A tela inicial dá acesso direto a Meus projetos. A busca aceita o nome do projeto ou do arquivo original, com ou sem acentos.
+- O editor oferece uma nova tentativa quando o navegador recusa a gravação. Fechar o projeto ou trocar de vídeo com alterações não salvas exige uma escolha. Fechar a aba com alterações pendentes solicita o aviso nativo do navegador.
+- A lista de clipes permanece acessível ao voltar do editor, mesmo para quem entrou direto pelo seletor de vídeo longo.
+- A prévia permite comparar cinco modelos e pausar a animação. Ela para fora da tela e começa parada se o sistema pede movimento reduzido.
+
 ## 0.45.4 — Origem das legendas traduzidas (#172)
 
 - Projetos novos ou antigos que gerarem uma tradução local passam a guardar o nome e a revisão exata do modelo. O M2M100 usa pesos fixos; a primeira tradução multilíngue após atualizar precisa de conexão para baixá-los. Faixas anteriores continuam legíveis e editáveis.

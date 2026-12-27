@@ -125,3 +125,7 @@ button.ghost.danger:hover:not(:disabled) { background: var(--red-soft); color: v
   .topbar .brand { display: none; }
 }
 .projects-empty { margin: 0; padding: var(--s-4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); color: var(--text-2); font-size: var(--fs-sm); }
+
+.project-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.project-filter input { flex: 1; min-width: min(100%, 220px); max-width: 32rem; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg-1); color: var(--text-1); font: inherit; }
+#projects-title { scroll-margin-top: var(--s-5); }

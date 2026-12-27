@@ -118,10 +118,13 @@ test('atalhos e prévia: espaço toca e pausa, área segura do Reels liga e desl
   await page.locator('.stage-head').click();
   await page.keyboard.press(' ');
   await expect(page.getByTestId('play')).toHaveText('Assistir');
+  // O tempo até a pausa depende da carga. Confira o deslocamento a partir de zero.
+  await page.keyboard.press('Home');
+  await expect.poll(() => seconds(page)).toBeCloseTo(0, 1);
   await page.keyboard.press('l');
-  await expect.poll(() => seconds(page)).toBeGreaterThan(0.9);
+  await expect.poll(() => seconds(page)).toBeCloseTo(1, 1);
   await page.keyboard.press('j');
-  await expect.poll(() => seconds(page)).toBeLessThan(1);
+  await expect.poll(() => seconds(page)).toBeCloseTo(0, 1);
   await page.getByRole('button', { name: 'Mostrar área segura do Reels' }).click();
   await expect(page.locator('.safe-zone')).toBeVisible();
   await page.getByRole('button', { name: 'Mostrar área segura do Reels' }).click();
