@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Caption, Word } from '../src/core/types';
-import { activeToken, buildTranscript, findCaptions, flaggedWords, pageOfCaption, paginate } from '../src/editorial/transcript';
+import { activeToken, buildTranscript, findCaptions, flaggedWords, pageOfCaption, paginate, repeatedCorrection } from '../src/editorial/transcript';
 
 const words: Word[] = [
   { id: 'w1', text: 'Três', start: 0.1, end: 0.5 },
@@ -91,4 +91,28 @@ it('sinaliza cada cópia ainda incorreta no tempo final, inclusive após a 24ª'
   const review = flaggedWords([{ ...words[0]!, needsReview: true }], copies);
   expect(review).toHaveLength(25);
   expect(review.at(-1)?.start).toBe(25);
+});
+
+describe('repeatedCorrection: offer "fix all" after a manual correction (v0.48 test)', () => {
+  const cap = (id: string, text: string, start: number) => ({ id, text, start, end: start + 1, wordIds: [], wordStarts: [] }) as unknown as Caption;
+  const captions = [cap('c1', 'tudo no mochan com', 9.2), cap('c2', 'o mochan é grátis', 11.0), cap('c3', 'nada aqui', 12)];
+  it('finds the changed words and the other captions with the same mistake', () => {
+    const found = repeatedCorrection(captions, 'c1', 'tudo no mochan com', 'tudo no Motion com');
+    expect(found?.from).toBe('mochan');
+    expect(found?.to).toBe('Motion');
+    expect([...found!.changes]).toEqual([['c2', 'o Motion é grátis']]);
+  });
+  it('keeps shared punctuation out of the term and ignores captions without it', () => {
+    const found = repeatedCorrection([cap('a', 'oi mochan,', 0), cap('b', 'mochan!', 1)], 'a', 'oi mochan,', 'oi Motion,');
+    expect(found?.from).toBe('mochan');
+    expect([...found!.changes.values()]).toEqual(['Motion!']);
+  });
+  it('keeps a capital letter at the start of another caption', () => {
+    const found = repeatedCorrection([cap('a', 'Primeira dica.', 0), cap('b', 'Dica rápida.', 1)], 'a', 'Primeira dica.', 'Primeira ideia.');
+    expect([...found!.changes.values()]).toEqual(['Ideia rápida.']);
+  });
+  it('returns nothing when the mistake does not repeat or nothing changed', () => {
+    expect(repeatedCorrection(captions, 'c3', 'nada aqui', 'nada ali')).toBeNull();
+    expect(repeatedCorrection(captions, 'c1', 'tudo no mochan com', 'tudo no mochan com')).toBeNull();
+  });
 });

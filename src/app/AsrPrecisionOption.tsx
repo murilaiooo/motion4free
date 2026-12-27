@@ -1,4 +1,7 @@
 import { Settings2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { cachedRepos } from '../core/storage-report';
+import { storage } from './project-store';
 import { ASR_CANDIDATES, ASR_MENU, ASR_MENU_KEYS, accuracyLabel, checkLadder, formatMB, requestLadder, speedLabel, type AsrMode } from '../core/asr-models';
 import { openSettings } from './settings/route';
 import type { AsrPrecision } from './asr-precision';
@@ -118,11 +121,25 @@ function AsrCrossCheckOption({ precision, disabled }: { precision: AsrPrecision;
  * Resumo na área de envio do vídeo (v0.27): mostra a precisão escolhida e leva para Configurações › Transcrição,
  * onde as opções são explicadas. Assim a tela de envio fica só com o envio.
  */
+/** Modelos grandes que ainda não foram baixados: avisa antes de escolher o vídeo (teste da v0.48: 639 MB sem aviso). */
+export const BIG_DOWNLOAD_MB = 200;
+
 export function AsrPrecisionSummary({ precision, disabled }: { precision: AsrPrecision; disabled?: boolean }) {
   const route = useAsrRoute();
   useKeysVersion();
   const problem = asrProblem(route);
+  const first = ASR_CANDIDATES[requestLadder(precision.request, precision.capability)[0]!];
+  const fast = ASR_CANDIDATES[requestLadder('rapida', precision.capability)[0]!];
+  const [cached, setCached] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    void cachedRepos(storage.caches).catch(() => new Set<string>()).then((set) => { if (live) setCached(set); });
+    return () => { live = false; };
+  }, [first.repo]);
+  const needsDownload = route.kind === 'local' && cached !== null && !cached.has(first.repo) && first.downloadMB >= BIG_DOWNLOAD_MB;
+  const canGoFast = needsDownload && precision.model === 'auto' && precision.mode === 'precisa' && fast.repo !== first.repo;
   return (
+    <>
     <p className="asr-summary" data-testid="asr-summary">
       <span>
         {route.kind === 'local' ? <><b>{asrRouteLabel(route)}</b> · {precision.model === 'auto' ? <>precisão <b>{LABELS[precision.mode]}</b></> : <>IA <b>{ASR_MENU[precision.model].title}</b></>}{precision.check ? <> · <b>conferência dupla</b></> : null}</> : <>Transcrição: <b>{asrRouteLabel(route)}</b>{problem ? <> · <b className="warn">{problem}</b></> : null}</>}
@@ -131,5 +148,22 @@ export function AsrPrecisionSummary({ precision, disabled }: { precision: AsrPre
         <Settings2 size={14} aria-hidden /> Alterar
       </button>
     </p>
+    {needsDownload && (
+      <p className="asr-summary asr-download-warn" data-testid="asr-download-warn">
+        <span>{`Na primeira vez, a legenda baixa ${formatMB(first.downloadMB)} (${downloadEta(first.downloadMB)}). Depois fica guardada neste navegador.`}</span>
+        {canGoFast && (
+          <button type="button" className="sm ghost" disabled={disabled} onClick={() => precision.setMode('rapida')} data-testid="asr-go-fast">
+            {`Usar a Rápida (${formatMB(fast.downloadMB)})`}
+          </button>
+        )}
+      </p>
+    )}
+    </>
   );
+}
+
+/** Tempo aproximado de download numa conexão de 10 Mbit/s (≈1,2 MB/s); só para avisar antes. */
+export function downloadEta(mb: number): string {
+  const min = Math.max(1, Math.round(mb / 1.2 / 60));
+  return `cerca de ${min} min numa conexão de 10 Mbit/s`;
 }

@@ -121,6 +121,9 @@ const en: Record<string, string> = {
   "bengali": "Bengali",
   "urdu": "Urdu",
   "Isso controla o idioma do áudio, não o idioma da interface. As 10 línguas mais faladas do mundo. O Whisper reconhece todas; o Parakeet só as europeias (inglês, espanhol, francês, português e russo), e nas outras o app usa o Whisper sozinho. A precisão varia com o idioma e o áudio.": "This controls the audio language, not the app's language. The world's 10 most spoken languages. Whisper recognizes all of them; Parakeet only the European ones (English, Spanish, French, Portuguese and Russian), and for the others the app uses Whisper alone. Accuracy varies with the language and the audio.",
+  "Na primeira vez, a legenda baixa {0} ({1}). Depois fica guardada neste navegador.": "The first time, captions download {0} ({1}). After that it stays saved in this browser.",
+  "cerca de {0} min numa conexão de 10 Mbit/s": "about {0} min on a 10 Mbit/s connection",
+  "Usar a Rápida ({0})": "Use Fast ({0})",
 };
 
 export default en;

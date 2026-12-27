@@ -189,6 +189,8 @@ const en: Record<string, string> = {
   "Assunto único": "Single topic",
   "sem fala reconhecida": "no speech recognized",
   "começa com uma pergunta que prende": "starts with a gripping question",
+  "começa com a pergunta “{0}”": "starts with the question “{0}”",
+  "começa com “{0}”": "starts with “{0}”",
   "começa com um gancho forte": "starts with a strong hook",
   "tem emoção ou opinião forte": "has strong emotion or opinion",
   "entrega uma conclusão": "delivers a conclusion",

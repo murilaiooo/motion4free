@@ -5,7 +5,7 @@ Faixas: 1xx arquivo/vídeo, 2xx áudio, 3xx transcrição, 4xx exportação, 5xx
 
 | Código | Mensagem | O que costuma significar |
 |---|---|---|
-| M4F-405 | Falta um vídeo usado na montagem. Reconecte o arquivo original antes de exportar; suas edições continuam salvas. | O preflight não encontrou uma fonte exigida pela timeline ou encontrou um trecho atravessando arquivos. Nenhum quadro preto é exportado como se estivesse correto. |
+| M4F-405 | Um trecho da montagem ficou sem o vídeo de origem. Desfaça a última edição ou abra o projeto de novo com o arquivo original; suas edições continuam salvas. | O preflight não encontrou uma fonte exigida pela timeline ou encontrou um trecho atravessando arquivos. Desde a 0.49.0, trechos que passam até 50 ms do fim do arquivo (arredondamento) são aparados em vez de recusados. Nenhum quadro preto é exportado como se estivesse correto. |
 | M4F-406 | O projeto tem uma parte inválida e o vídeo não foi gerado. Desfaça a última edição e tente exportar de novo. | Desde a v0.24.2. A checagem antes de exportar achou o plano fora do formato esperado (antes aparecia como M4F-1016). Nenhum quadro é gerado. |
 | M4F-618 | Não foi possível guardar suas preferências neste navegador. Você pode continuar; elas valem nesta visita. | localStorage bloqueado ou cheio. O briefing continua em memória; os arquivos originais permanecem intactos. |
 | M4F-619 | Não foi possível guardar o layout. A organização da mesa vale nesta visita. | A mesa funciona, mas os tamanhos dos painéis não puderam ser persistidos. |
@@ -180,6 +180,7 @@ O limite local não substitui os limites da conta de API. Não há fallback para
 - M4F-112: nenhum rosto confiável em um ou mais clipes. O ajuste anterior permanece.
 - M4F-113: análise cancelada; nenhuma alteração parcial de enquadramento aplicada.
 - M4F-114: mais de 12.000 amostras ou duração inválida; analisar menos clipes ou usar manual.
+- M4F-115: em 40% ou mais das amostras, duas pessoas ou mais ficam mais afastadas que a largura do recorte. O clipe passa para “Mostrar inteiro” com fundo desfocado (v0.49).
 | M4F-809 | O dataset precisa de direitos e anotações válidos, com origem, pessoas e conteúdo separados entre os conjuntos. | Faltam direitos/anotações, IDs/tempos são inválidos ou origem/pessoa/hash cruza conjuntos. Nenhum dado privado é repetido no erro. |
 
 | M4F-810 | O pacote cego precisa de versões autorizadas, identificadores válidos e o briefing de cada versão. | Direitos, versões, IDs, referências ou briefing incompatíveis. |
@@ -197,6 +198,7 @@ O limite local não substitui os limites da conta de API. Não há fallback para
 | M4F-112 | Não encontrei um rosto confiável em alguns clipes. Mantive o enquadramento anterior nesses clipes. | nenhum rosto confiável em um ou mais clipes. O ajuste anterior permanece. |
 | M4F-113 | Análise de rostos cancelada. A edição e o enquadramento anterior foram preservados. | análise cancelada; nenhuma alteração parcial de enquadramento aplicada. |
 | M4F-114 | Há quadros demais para esta análise de rostos. Escolha um clipe menor ou use o enquadramento manual. | mais de 12.000 amostras ou duração inválida; analisar menos clipes ou usar manual. |
+| M4F-115 | Duas pessoas ou mais não cabem juntas neste formato. Mostrei o quadro inteiro, com fundo desfocado, para ninguém ficar cortado. Em Enquadramento você pode escolher “Preencher a tela” e seguir um rosto. | Pessoas espalhadas além do recorte em 40% ou mais das amostras; o clipe mostra o quadro inteiro. |
 | M4F-529 | O pedido foi cancelado ou a edição/seleção mudou enquanto ele era preparado. Preservei o estado atual; envie um novo pedido para continuar. | pedido cancelado ou plano/seleção mudou. Nenhum resultado atrasado é aplicado; enviar novo pedido ao estado atual. |
 | M4F-806 | O grafo de composição da POC está fora dos limites permitidos. | Schema fechado, IDs únicos e tempos limitados. |
 | M4F-807 | A POC não conseguiu carregar o adaptador Three.js ou criar WebGL. Canvas2D continua disponível. | Falha no módulo fixo ou WebGL; Canvas permanece. |

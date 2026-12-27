@@ -1,3 +1,4 @@
+import { NO_SCENE_OPTIONS, proposeScenes } from '../src/editorial/selector';
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../src/core/errors';
 import { parseEditPlan } from '../src/core/schema';
@@ -34,6 +35,7 @@ const words = wordsFrom(SAMPLE_TEXT, 0.2);
 const dur = words.at(-1)!.end + 1;
 const ctx: EditContext = { durationSec: dur, words };
 const base = autoEdit(dur, [], words);
+const plan0 = base;
 
 function code(fn: () => unknown): string {
   try {
@@ -132,6 +134,8 @@ describe('posição e aparência das legendas', () => {
 });
 
 describe('cenas geradas: mover, apagar, texto, tempo', () => {
+  // desde a v0.49 a chamada final só entra quando pedida: o plano de teste pede a chamada
+  const base = { ...plan0, scenes: proposeScenes(words, plan0.segments, plan0.style, { ...NO_SCENE_OPTIONS, cta: true }) };
   const t = firstScene(base, 'end-cta');
   const ref: ElementRef = { type: 'scene', key: t.key };
 

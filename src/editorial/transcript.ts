@@ -110,13 +110,17 @@ export function pageOfCaption(pages: TranscriptBlock[][], captionId: string): nu
 }
 
 /** Busca literal por termos inteiros. Nomes com símbolos e substituições com $ são texto. */
-export function findCaptions(captions: Caption[], query: string, replacement: string) {
+/** "dica" → "Ideia" quando a ocorrência começa com maiúscula (início de frase). */
+const keepCase = (found: string, to: string) => found.charAt(0) !== found.charAt(0).toLocaleLowerCase() && to.charAt(0) === to.charAt(0).toLocaleLowerCase()
+  ? to.charAt(0).toLocaleUpperCase() + to.slice(1) : to;
+
+export function findCaptions(captions: Caption[], query: string, replacement: string, matchCase = false) {
   const term = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   if (!term) return [];
   const pattern = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${term}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
   return captions.flatMap(({ id, text, start }) => {
     if (text.search(pattern) < 0) return [];
-    return [{ id, text, start, after: text.replace(pattern, () => replacement.trim()) }];
+    return [{ id, text, start, after: text.replace(pattern, (found) => matchCase ? keepCase(found, replacement.trim()) : replacement.trim()) }];
   });
 }
 
@@ -133,4 +137,32 @@ export function flaggedWords(words: Word[], captions: Caption[]) {
       return [{ id: c.id, index, text, start }];
     });
   });
+}
+
+/**
+ * Depois de corrigir uma legenda à mão, acha a troca feita (palavras que mudaram) e as outras
+ * legendas com o mesmo erro, para oferecer "corrigir todas" (pedido do teste da v0.48: corrigir
+ * "mochan" em 9,2 s deixava o mesmo erro em 11,0 s).
+ */
+export function repeatedCorrection(captions: Caption[], editedId: string, before: string, after: string) {
+  const a = before.trim().split(/\s+/).filter(Boolean);
+  const b = after.trim().split(/\s+/).filter(Boolean);
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  let from = a.slice(head, a.length - tail).join(' ');
+  let to = b.slice(head, b.length - tail).join(' ');
+  const edge = /[\p{P}\s]+$/u;
+  while (from && to) {
+    const fp = from.match(edge)?.[0] ?? '';
+    const tp = to.match(edge)?.[0] ?? '';
+    if (!fp || fp !== tp) break;
+    from = from.slice(0, -fp.length);
+    to = to.slice(0, -tp.length);
+  }
+  if (!from.replace(/[\p{P}\s]/gu, '') || from === to) return null;
+  const hits = findCaptions(captions.filter((c) => c.id !== editedId), from, to, true).filter((r) => r.after !== r.text);
+  if (!hits.length) return null;
+  return { from, to, changes: new Map(hits.map((r) => [r.id, r.after])) };
 }

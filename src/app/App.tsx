@@ -182,6 +182,10 @@ function EditorApp() {
   const [creativePhase, setCreativePhase] = useState<'home' | 'setup'>('home');
   const [setupDone, setSetupDone] = useState(false);
   const [setupReturning, setSetupReturning] = useState(false);
+  /** v0.49: a preparação continua quando a pessoa volta ao início no meio das perguntas */
+  const [prepAway, setPrepAway] = useState(false);
+  /** arquivos e escolha de legenda da preparação em andamento (para recomeçar com outra precisão) */
+  const prepInput = useRef<{ files: File[]; request: string } | null>(null);
   const [prepared, setPrepared] = useState<{ a: Awaited<ReturnType<typeof import('./pipeline').analyze>>; primary: File } | null>(null);
   const [prepLabel, setPrepLabel] = useState('');
   /** cada escolha de vídeos ganha um número; resultados de uma preparação abandonada são ignorados */
@@ -623,6 +627,8 @@ function EditorApp() {
       setPrepLabel(`${files.length} vídeos · ${formatClock(total)} de ${formatClock(IMPORT_LIMITS.maxTotalSec)} usados`);
     });
     setCreativePhase('setup');
+    setPrepAway(false);
+    prepInput.current = { files, request: JSON.stringify(precision.request) };
     const previous = preparing.current;
     let release!: () => void;
     preparing.current = new Promise<void>((resolve) => { release = resolve; });
@@ -653,6 +659,7 @@ function EditorApp() {
     } catch (err) {
       if (gen !== prepGen.current) return;
       fail(err);
+      setPrepAway(false);
       setCreativePhase('home');
     } finally {
       release();
@@ -672,13 +679,33 @@ function EditorApp() {
     startProject(a, primary);
   }, [prepared, setupDone]);
 
-  /** Sair das perguntas antes do fim: a preparação em andamento é descartada. */
+  /**
+   * Sair das perguntas antes do fim. Até a 0.48 isso descartava a preparação e obrigava a escolher o
+   * vídeo de novo (teste da v0.48). Agora a preparação continua e o início mostra como voltar a ela.
+   */
   function leaveSetup() {
+    setCreativePhase('home');
+    setPrepAway(true);
+  }
+
+  /** Descarta de vez a preparação em andamento (botão no início). */
+  function discardPrep() {
     prepGen.current++;
+    prepInput.current = null;
     setPrepared(null);
     setSetupDone(false);
+    setPrepAway(false);
     setStatus({ kind: 'idle' });
     setCreativePhase('home');
+  }
+
+  /** Recomeça a preparação com a escolha de legenda atual (ex.: trocou para a Rápida no meio do download). */
+  function restartPrep() {
+    const input = prepInput.current;
+    if (!input) return;
+    prepGen.current++;
+    setPrepared(null);
+    void onFile(input.files, true, true);
   }
 
   /** Abre no editor o resultado de uma análise (vídeo novo, vários clipes ou um clipe do criador de clipes) e começa a salvar. */
@@ -1199,14 +1226,20 @@ function EditorApp() {
         value={creativeSetup}
         onChange={updateSetup}
         startAtReview={setupReturning}
-        prep={{ fileLabel: prepLabel, progress: status.kind === 'working' ? status.progress : null, ready: !!prepared }}
+        prep={{
+          fileLabel: prepLabel,
+          progress: status.kind === 'working' ? status.progress : null,
+          ready: !!prepared,
+          settingsChanged: !prepared && !!prepInput.current && prepInput.current.request !== JSON.stringify(precision.request),
+          onRestart: restartPrep,
+        }}
         onComplete={(setup) => { updateSetup(setup); markSetupCompleted(); setSetupDone(true); }}
         onBack={leaveSetup}
       />
       {overlays}
     </>;
   }
-  if (status.kind === 'working')
+  if (status.kind === 'working' && !prepAway)
     return longWork ? (
       <Processing progress={status.progress} fileName={fileName} title="Procurando os melhores momentos" note="Vídeo longo: transcrever leva de alguns minutos a quase uma hora, conforme o computador. Deixe a aba aberta; se fechar, a análise que já terminou fica guardada e o mesmo arquivo abre direto." />
     ) : (
@@ -1244,6 +1277,25 @@ function EditorApp() {
         mode={mode}
         onMode={setMode}
         onLongFile={(f) => void onLongFile(f)}
+        prepResume={
+          prepAway && !pending && (
+            <div className="lp-resume" data-testid="prep-resume">
+              <span>
+                {prepared
+                  ? `${prepLabel} está pronto. Termine as escolhas para abrir o rascunho.`
+                  : status.kind === 'working'
+                    ? `Preparando ${prepLabel}: ${status.progress.label}${status.progress.fraction !== null ? ` (${Math.round(status.progress.fraction * 100)}%)` : ''}.`
+                    : `Preparando ${prepLabel}.`}
+              </span>
+              <button className="sm primary" onClick={() => { setPrepAway(false); setCreativePhase('setup'); }} data-testid="prep-resume-open">
+                Continuar
+              </button>
+              <button className="sm ghost" onClick={discardPrep} data-testid="prep-resume-discard">
+                Descartar
+              </button>
+            </div>
+          )
+        }
         clipResume={
           clipWork &&
           !pending && (

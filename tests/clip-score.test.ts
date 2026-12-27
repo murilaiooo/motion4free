@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Word } from '../src/core/types';
-import { cohesion, hookStrength, leadingFillers, scoreSpan } from '../src/editorial/clip-score';
+import { cohesion, hookStrength, leadingFillers, scoreSpan, shortQuote } from '../src/editorial/clip-score';
 import { buildTranscriptIndex } from '../src/editorial/clip-context';
 import { findContextualMoments, groundedMoment, titleFor } from '../src/editorial/clip-candidates';
 
@@ -24,7 +24,7 @@ describe('v0.37: nota profissional de clipes', () => {
     expect(a.score).toBeGreaterThan(b.score + 15);
     expect(a.parts.gancho).toBeGreaterThan(b.parts.gancho);
     expect(a.parts.conclusao).toBeGreaterThan(0.6);
-    expect(a.reasons[0]).toMatch(/gancho|pergunta|emoção|conclusão/);
+    expect(a.reasons[0]).toMatch(/gancho|pergunta|emoção|conclusão|começa com “/);
     expect(b.reasons.join(' ')).toMatch(/começo fraco|antes/);
   });
 
@@ -72,4 +72,16 @@ describe('v0.37: nota profissional de clipes', () => {
     expect(moments.length).toBeGreaterThan(0);
     expect(performance.now() - t0).toBeLessThan(15000);
   }, 30_000);
+});
+
+describe('v0.49: clips from the test report (near-duplicates, titles, reasons)', () => {
+  it('titles a clip with its opening sentence when it is a real hook', () => {
+    const ws = words('Vale a pena voltar lá? Eu fui no restaurante ontem e a comida estava ótima. O maior erro de quem vende online é esse.');
+    const index = buildTranscriptIndex(ws, ws.at(-1)!.end + 2);
+    expect(titleFor(index, 0, ws.length - 1)).toBe('Vale a pena voltar lá?');
+  });
+  it('quotes the opening in the reason instead of a generic sentence', () => {
+    expect(shortQuote('Vale a pena voltar lá?')).toBe('Vale a pena voltar lá?');
+    expect(shortQuote('Ninguém te conta isso: eu perdi todo o dinheiro de novo.')).toBe('Ninguém te conta isso: eu perdi todo…');
+  });
 });

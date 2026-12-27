@@ -1,5 +1,11 @@
 # Estado do Motion4Free
 
+**27/12/2026 · Candidata 0.49.0 · Sem publicação**
+
+Corrige o relatório de teste da 0.48.0 feito no site público (dois vídeos de teste, conversa de 79 s e vídeo longo de 11 min). Na nuvem (Linux, Chromium 1243): TypeScript, 2.070 testes unitários e build de produção com auditoria de licenças passaram; 115 cenários de navegador passaram, um opcional ficou de fora, e `studio.spec.ts` › “vídeo longo abre no editor” falhou igual na main sem as mudanças (o ambiente bloqueia cdn.jsdelivr.net). O novo `e2e/v049-test-report.spec.ts` reproduz o M4F-405: falha sem a correção e passa com ela.
+
+Não verificado aqui: modelos reais (huggingface.co bloqueado), o detector de rostos com pessoas reais, o tamanho do arquivo menor e a qualidade das sugestões com fala humana. Sem detecção automática de legenda já gravada no vídeo e sem dicionário de correção para a transcrição Rápida nesta versão.
+
 **27/12/2026 · 0.48.0 publicada · Código f056462 · Main 7910f4d**
 
 O responsável mesclou o PR #198 em 27/12/2026 (merge 19acbff) e a main foi publicada no Cloudflare Workers com o commit 7910f4d, que não altera código. O site respondeu HTTP 200 e o rodapé mostra `Motion4Free v0.48.0 · 7910f4d`. Uma primeira execução do smoke de produção falhou porque `EXPECTED_PUBLIC_COMMIT` recebeu 19acbff; o valor correto é o commit da main publicada (7910f4d). Na nuvem, o Linux repetiu TypeScript, 2.058 testes unitários, build de produção, auditoria de licenças e inspeção dos arquivos, todos aprovados.

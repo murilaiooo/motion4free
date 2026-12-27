@@ -60,7 +60,7 @@ export function SetupSummary({ setup }: { setup: CreativeSetup }) {
 }
 
 /** Preparo dos vídeos que roda enquanto o usuário responde (v0.32): progresso, pronto ou nada. */
-export type SetupPrep = { fileLabel: string; progress: Progress | null; ready: boolean };
+export type SetupPrep = { fileLabel: string; progress: Progress | null; ready: boolean; settingsChanged?: boolean; onRestart?: () => void };
 
 export function CreativeSetupScreen({ value, onChange, onComplete, onBack, revision = false, prep, startAtReview = false }: {
   value: CreativeSetup; onChange: (setup: CreativeSetup) => void; onComplete: (setup: CreativeSetup) => void; onBack: () => void; revision?: boolean;
@@ -103,7 +103,8 @@ export function CreativeSetupScreen({ value, onChange, onComplete, onBack, revis
       {prep && <div className={`setup-prep ${prep.ready ? 'ready' : ''}`} data-testid="setup-prep" role="status">
         {prep.ready
           ? <p><CircleCheck size={18} aria-hidden /> <b>{prep.fileLabel}</b> {prep.fileLabel.includes(' vídeos') ? 'prontos' : 'pronto'}. Termine as escolhas e veja o resultado.</p>
-          : <><p className="setup-prep-lead">Preparando <b>{prep.fileLabel}</b> enquanto você escolhe. Não precisa esperar.</p>{prep.progress && <ProgressPanel progress={prep.progress} compact testId="setup-prep-progress" />}</>}
+          : <><p className="setup-prep-lead">Preparando <b>{prep.fileLabel}</b> enquanto você escolhe. Não precisa esperar.</p>{prep.progress ? <ProgressPanel progress={prep.progress} compact testId="setup-prep-progress" /> : <ProgressPanel progress={{ label: 'Começando a preparação', phase: 'abrir', fraction: null }} compact testId="setup-prep-progress" />}
+            {prep.settingsChanged && prep.onRestart && <p className="setup-prep-restart" data-testid="setup-prep-restart">Você mudou a legenda nas configurações. Esta preparação usa a escolha anterior. <button type="button" className="sm" onClick={prep.onRestart}>Recomeçar com a nova escolha</button></p>}</>}
       </div>}
       <nav className="setup-navigation" aria-label="Etapas da configuração"><ol>{steps.map((item, index) => <li key={item.id}><button type="button" aria-label={item.label} aria-current={stepId === item.id ? 'step' : undefined} onClick={() => setStepId(item.id)}><span aria-hidden>{index < stepIndex ? <Check size={14} /> : index + 1}</span>{item.label}</button></li>)}</ol></nav>
       <section className="setup-content" aria-label="Configuração do vídeo">

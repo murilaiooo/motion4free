@@ -9,7 +9,7 @@ export function StageNotices({ children, count }: { children: ReactNode; count: 
       {count > 0 ? (
         <div className="stage-warning-group" data-testid="stage-warning-group">
           <button className="stage-warning-toggle sm" type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} data-testid="stage-warning-toggle">
-            <TriangleAlert size={15} aria-hidden /> {count} {count === 1 ? 'aviso' : 'avisos'} da edição
+            <TriangleAlert size={15} aria-hidden /> {count === 1 ? '1 aviso da edição' : `${count} avisos da edição`}
             <ChevronDown size={15} aria-hidden className={open ? 'expanded' : ''} />
           </button>
           {open && <div className="stage-warning-content" data-testid="stage-warning-content">{children}</div>}

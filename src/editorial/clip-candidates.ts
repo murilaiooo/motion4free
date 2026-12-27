@@ -96,6 +96,11 @@ export function titleFor(index: TranscriptIndex, first: number, last: number, ti
     // O título deve casar com o começo do clipe: frases mais para o fim valem um pouco menos.
     inside.push({ a, b, text, hook: hookCached(text) - 0.25 * ((a - first) / Math.max(1, last - first)) + (a === first ? 0.05 : 0) });
   }
+  // v0.49: a primeira frase do clipe vira o título quando serve (completa, curta, com 3+ palavras) e tem
+  // gancho razoável: o título bate com o que se ouve na abertura. Enrolação ("deixa eu pensar…") não conta.
+  const opening = inside.find((s) => s.a === first);
+  const bestHook = Math.max(...inside.map((s) => s.hook));
+  if (opening && (opening.hook >= 0.4 || opening.hook >= bestHook - 0.2) && terminal(opening.text) && cleanTitle(opening.text).length <= TITLE_MAX && opening.text.split(/\s+/).length >= 3 && !used?.has(plain(cleanTitle(opening.text)))) return cleanTitle(opening.text);
   const ranked = inside.sort((x, y) => y.hook - x.hook);
   const whole = ranked.find((s) => terminal(s.text) && cleanTitle(s.text).length <= TITLE_MAX && s.text.split(/\s+/).length >= 3 && !used?.has(plain(cleanTitle(s.text))));
   if (whole) return cleanTitle(whole.text);
@@ -141,9 +146,31 @@ export function rankContextualMoments(input: readonly Moment[], count: number, d
     for (const t of x) if (y.has(t)) shared++;
     return shared / Math.min(x.size, y.size) > 0.7;
   };
+  // Mesma frase de abertura ("vale a pena voltar lá?") em dois clipes: para quem assiste é o mesmo clipe (v0.49).
+  const openingOf = new Map<Moment, string>();
+  const opening = (m: Moment) => {
+    let key = openingOf.get(m);
+    if (key === undefined) {
+      const first = /^[^.!?…]*[.!?…]?/.exec(m.text.trim())?.[0] ?? '';
+      const tokens = plain(first).match(/[a-z0-9]+/g) ?? [];
+      key = tokens.length >= 3 ? tokens.slice(0, 8).join(' ') : '';
+      openingOf.set(m, key);
+    }
+    return key;
+  };
+  const sameOpening = (a: Moment, b: Moment) => {
+    const x = opening(a);
+    if (!x || x !== opening(b)) return false;
+    // mesma abertura e boa parte do resto em comum: o mesmo clipe para quem assiste
+    const p = content(a), q = content(b);
+    if (p.size < 4 || q.size < 4) return false;
+    let shared = 0;
+    for (const t of p) if (q.has(t)) shared++;
+    return shared / Math.min(p.size, q.size) > 0.4;
+  };
   const compatible = (candidate: Moment, other: Moment) => {
     const overlap = Math.max(0, Math.min(candidate.end, other.end) - Math.max(candidate.start, other.start));
-    return overlap / Math.max(0.001, Math.min(candidate.end - candidate.start, other.end - other.start)) <= 0.5 && !(dedupe && sameContent(candidate, other));
+    return overlap / Math.max(0.001, Math.min(candidate.end - candidate.start, other.end - other.start)) <= 0.5 && !(dedupe && (sameContent(candidate, other) || sameOpening(candidate, other)));
   };
   // Depois de cada escolha, apenas o último clipe pode alterar a distância mínima
   // ou excluir um candidato que ainda estava disponível.
