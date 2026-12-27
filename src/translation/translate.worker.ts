@@ -14,6 +14,9 @@ interface Loaded { tokenizer: PreTrainedTokenizer; model: PreTrainedModel }
 
 async function loadModel(engine: TranslationEngine): Promise<Loaded> {
   const { repo, revision } = TRANSLATION_MODELS[engine];
+  // A descoberta do tokenizer no Transformers.js consulta metadados sem passar revision.
+  // Este worker carrega só um modelo. Fixar o caminho também cobre essa primeira consulta.
+  env.remotePathTemplate = `{model}/resolve/${revision}/`;
   const hosts = [
     ...(self.location.hostname === 'localhost' ? [] : [`${self.location.origin}${HF_PREFIX}`]),
     'https://huggingface.co/',

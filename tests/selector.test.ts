@@ -18,6 +18,19 @@ const overlays = (scenes: SceneInstance[]) => scenes.filter((s) => OVERLAY_KINDS
 describe('proposeScenes', () => {
   const pop = proposeScenes(words, all, POP);
 
+  it('a chamada segue a fala em inglês e preserva o texto manual', () => {
+    const en = wordsFrom('Please tell me what you can do for your community and what you want to see in the future.');
+    expect(of(proposeScenes(en, all, POP), 'end-cta')[0]?.text).toBe('Follow for more');
+    const custom = proposeScenes(en, all, POP, {
+      forbid: new Set(), emphasize: new Set(), title: null, cta: true, customCta: true,
+    });
+    expect(of(custom, 'end-cta')[0]?.text).toBe(POP.cta);
+  });
+
+  it('não insere chamada automática em português em um vídeo russo', () => {
+    expect(of(proposeScenes(wordsFrom('Доброе утро. Большое спасибо.'), all, POP), 'end-cta')).toHaveLength(0);
+  });
+
   it('número falado vira número grande com rótulo, na hora em que é dito', () => {
     const nums = of(pop, 'big-number');
     expect(nums.map((n) => n.value)).toContain('90%');

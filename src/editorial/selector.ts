@@ -1,3 +1,4 @@
+import { automaticCta } from './end-cta';
 import { contextFlags } from './context-policy';
 import { catalogRejection } from '../motion/catalog';
 import type { StyleDNA } from '../core/style';
@@ -144,6 +145,8 @@ export interface SceneOptions {
   emojiPrefer?: readonly Emoji[];
   /** chamada final pedida: entra a partir de 3 s de vídeo (sem pedido, só a partir de 8 s) */
   cta?: boolean;
+  /** Não traduzir nem remover a chamada escrita pela pessoa. */
+  customCta?: boolean;
   /** emendas entre clipes (vídeo editado, v0.14): sempre ganham a transição do modelo */
   joins?: readonly number[];
 }
@@ -348,7 +351,10 @@ export function proposeScenes(words: Word[], segments: Segment[], style: StyleDN
   }
 
   // chamada final
-  if (total >= (opts.cta ? 3 : 8)) candidates.push({ scene: { kind: 'end-cta', text: style.cta, ...dur(total - Math.min(2.4, R.sceneSec + 0.4), 10) }, priority: 95 });
+  if (total >= (opts.cta ? 3 : 8) && !opts.forbid.has('end-cta')) {
+    const text = opts.customCta ? style.cta : automaticCta(style.cta, tokens.join(' '));
+    if (text) candidates.push({ scene: { kind: 'end-cta', text, ...dur(total - Math.min(2.4, R.sceneSec + 0.4), 10) }, priority: 95 });
+  }
 
   const accepted = placeOverlays(
     candidates.filter((c) => !opts.forbid.has(c.scene.kind)),

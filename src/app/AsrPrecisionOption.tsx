@@ -125,7 +125,7 @@ export function AsrPrecisionSummary({ precision, disabled }: { precision: AsrPre
   return (
     <p className="asr-summary" data-testid="asr-summary">
       <span>
-        {route.kind === 'local' ? <>Transcrição: <b>{asrRouteLabel(route)}</b> · {precision.model === 'auto' ? <>precisão <b>{LABELS[precision.mode]}</b></> : <>IA <b>{ASR_MENU[precision.model].title}</b></>}{precision.check ? <> · <b>conferência dupla</b></> : null}</> : <>Transcrição: <b>{asrRouteLabel(route)}</b>{problem ? <> · <b className="warn">{problem}</b></> : null}</>}
+        {route.kind === 'local' ? <><b>{asrRouteLabel(route)}</b> · {precision.model === 'auto' ? <>precisão <b>{LABELS[precision.mode]}</b></> : <>IA <b>{ASR_MENU[precision.model].title}</b></>}{precision.check ? <> · <b>conferência dupla</b></> : null}</> : <>Transcrição: <b>{asrRouteLabel(route)}</b>{problem ? <> · <b className="warn">{problem}</b></> : null}</>}
       </span>
       <button type="button" className="sm ghost" disabled={disabled} onClick={() => openSettings('transcricao')} data-testid="asr-change">
         <Settings2 size={14} aria-hidden /> Alterar

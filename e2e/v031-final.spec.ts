@@ -47,7 +47,7 @@ test('destaques automáticos nas palavras', async ({ page }) => {
 
 test('transcrição por API: escolha clara, autorização de áudio separada e volta ao computador', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('asr-summary')).toContainText('o áudio não sai daqui');
+  await expect(page.getByTestId('asr-summary')).toContainText('o áudio fica neste computador');
   await settings(page, 'transcricao');
   await page.getByTestId('asr-kind-api').check();
   await expect(page.getByTestId('asr-api-box')).toBeVisible();
@@ -57,7 +57,7 @@ test('transcrição por API: escolha clara, autorização de áudio separada e v
   await expect(page.getByTestId('asr-status')).toContainText('OpenAI');
   await expect(page.getByTestId('asr-audio-consent')).not.toBeChecked();
   await page.getByTestId('asr-kind-local').check();
-  await expect(page.getByTestId('asr-status')).toContainText('o áudio não sai daqui');
+  await expect(page.getByTestId('asr-status')).toContainText('o áudio fica neste computador');
   await closeSettings(page);
 });
 

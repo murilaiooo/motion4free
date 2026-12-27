@@ -1,3 +1,9 @@
+## 0.47.1 | Idioma do vídeo e tradução local
+
+- A chamada automática no fim do vídeo acompanha a fala em português ou inglês. Se não for possível escolher um idioma compatível, a edição omite a chamada automática. Chamadas personalizadas continuam com o texto da pessoa.
+- A descoberta de arquivos do tradutor usa a mesma revisão dos pesos do modelo.
+- O resumo de transcrição local deixa de repetir o título.
+
 ## 0.47.0 | Configuração de edição e legendas
 
 - O Assistente de edição separa os comandos simples, a IA no computador e o uso de uma chave externa. As exceções por tarefa aparecem junto da escolha principal.

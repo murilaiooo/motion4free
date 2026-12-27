@@ -125,6 +125,7 @@ export function sceneOptionsFor(brief: CreativeBrief): SceneOptions {
     title: title && !forbid.has('kinetic-title') ? title : null,
     emojiPrefer: brief.look.emoji?.prefer ?? [],
     // chamada pedida (texto ou "com chamada final") aparece mesmo em vídeo curto
+    customCta: !!brief.look.cta,
     cta: !forbid.has('end-cta') && (!!brief.look.cta || brief.look.scenes?.chamada === true),
   };
 }
