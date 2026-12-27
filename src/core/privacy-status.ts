@@ -39,7 +39,7 @@ export function privacyStatus({ asr, text }: PrivacyInputs): PrivacyStatus {
 
   let audio: ShareLine;
   if (asr.kind !== 'api' || !asr.providerName) {
-    audio = { state: 'local', destination: null, text: 'Áudio da fala: fica neste computador (transcrição pelo Whisper aqui mesmo).' };
+    audio = { state: 'local', destination: null, text: 'O áudio fica neste computador durante a transcrição local.' };
   } else if (!asr.keyOpen || !asr.audioConsent) {
     const missing = !asr.keyOpen ? 'a chave não está aberta' : 'falta autorizar o envio do áudio';
     audio = {

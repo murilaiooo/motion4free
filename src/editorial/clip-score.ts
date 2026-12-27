@@ -25,7 +25,7 @@ export interface ScoreBreakdown {
   energia: number;
   /** ritmo de fala bom para vídeo curto */
   ritmo: number;
-  /** termina com a ideia fechada */
+  /** termina no fim de uma frase */
   fechamento: number;
   /** entende-se sem ter visto o resto do vídeo */
   autonomia: number;
@@ -279,8 +279,8 @@ function reasonsOf(p: ScoreBreakdown, openingText: string, deadShare: number): s
   if (p.emocao >= 0.45) r.push({ w: p.emocao * WEIGHTS.emocao, text: 'tem emoção ou opinião forte' });
   if (p.conclusao >= 0.7) r.push({ w: p.conclusao * WEIGHTS.conclusao, text: 'entrega uma conclusão' });
   if (p.energia >= 0.65) r.push({ w: p.energia * WEIGHTS.energia, text: 'voz mais animada que o resto do vídeo' });
-  if (p.fechamento >= 1) r.push({ w: WEIGHTS.fechamento * 0.6, text: 'termina com a ideia fechada' });
-  if (p.assunto >= 0.7) r.push({ w: p.assunto * WEIGHTS.assunto * 0.6, text: 'fala de um assunto só' });
+  if (p.fechamento >= 1) r.push({ w: WEIGHTS.fechamento * 0.6, text: 'termina no fim de uma frase' });
+  if (p.assunto >= 0.7) r.push({ w: p.assunto * WEIGHTS.assunto * 0.6, text: 'retoma palavras do início' });
   if (p.ritmo >= 0.8) r.push({ w: p.ritmo * WEIGHTS.ritmo * 0.5, text: 'ritmo de fala bom' });
   const out = r.sort((a, b) => b.w - a.w).map((x) => x.text).slice(0, 3);
   if (p.gancho < 0.25) out.push('começo fraco: confira se dá para começar mais à frente');

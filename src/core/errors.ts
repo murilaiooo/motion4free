@@ -18,7 +18,7 @@ export const ERRORS = {
   NENHUM_CLIPE: { code: 'M4F-110', title: 'Nenhum dos vídeos escolhidos pôde ser lido.' },
   AUDIO_FALHOU: { code: 'M4F-201', title: 'Não foi possível ler o áudio do vídeo.' },
   ROSTOS_FALHOU: { code: 'M4F-111', title: 'Não consegui analisar os rostos neste navegador. O enquadramento anterior foi mantido; você pode mover o vídeo manualmente ou tentar de novo.' },
-  ROSTOS_AUSENTES: { code: 'M4F-112', title: 'Não encontrei um rosto confiável em alguns clipes. Esses clipes usam enquadramento central, ajustável manualmente.' },
+  ROSTOS_AUSENTES: { code: 'M4F-112', title: 'Não encontrei um rosto confiável em alguns clipes. Mantive o enquadramento anterior nesses clipes.' },
   ROSTOS_CANCELADO: { code: 'M4F-113', title: 'Análise de rostos cancelada. A edição e o enquadramento anterior foram preservados.' },
   ROSTOS_LIMITE: { code: 'M4F-114', title: 'Há quadros demais para esta análise de rostos. Escolha um clipe menor ou use o enquadramento manual.' },
   SEM_AUDIO: { code: 'M4F-202', title: 'O vídeo não tem som: ele fica sem legendas e sem cortes de pausas. Dá para escolher estilo e gerar o vídeo final.' },

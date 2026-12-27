@@ -54,7 +54,7 @@ export async function openClips(
   const silencesByClip: Record<string, TimeRange[]> = {};
   const audiosByClip: Record<string, DecodedAudio | null> = {};
   const warnings: AppError[] = [];
-  let asrModel: string | null = null;
+  const models = new Set<string>();
   let runningDuration = 0;
 
   for (let i = 0; i < files.length; i++) {
@@ -91,7 +91,7 @@ export async function openClips(
         if (transcriber) {
           const r = await transcriber.transcribe(mono.slice(), media.durationSec, planAsr(silences, media.durationSec), inner, asrMode);
           words = toWords(cleanTranscript(r.words, silences)).map((w) => ({ ...w, id: `${id}:${w.id}` })); // IDs únicos entre clipes
-          asrModel ??= r.model;
+          if (r.model) models.add(r.model);
           warnings.push(...r.notices);
         }
       } catch (e) {
@@ -108,7 +108,7 @@ export async function openClips(
   const refs = buildClipRefs(clips);
   const combinedAudio = combineAudios(refs, audiosByClip, silencesByClip);
 
-  return { clips, wordsByClip, silencesByClip, audiosByClip, combinedAudio, warnings, asrModel };
+  return { clips, wordsByClip, silencesByClip, audiosByClip, combinedAudio, warnings, asrModel: [...models].join(' · ') || null };
 }
 
 export function buildClipRefs(clips: OpenedClip[], framingOverride?: Framing | null): ClipRef[] {

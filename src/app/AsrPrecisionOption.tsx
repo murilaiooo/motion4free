@@ -17,9 +17,12 @@ const LABELS: Record<AsrMode, string> = {
 export function AsrPrecisionOption({ precision, disabled }: { precision: AsrPrecision; disabled?: boolean }) {
   return (
     <>
-      <AsrModelMenu precision={precision} disabled={disabled} />
-      <AsrCrossCheckOption precision={precision} disabled={disabled} />
       {precision.model === 'auto' && <AsrModeOption precision={precision} disabled={disabled} />}
+      <details className="set-fold" data-testid="asr-more" open={precision.model !== 'auto' || precision.check || undefined}>
+        <summary>Modelo e conferência dupla</summary>
+        <AsrModelMenu precision={precision} disabled={disabled} />
+        <AsrCrossCheckOption precision={precision} disabled={disabled} />
+      </details>
     </>
   );
 }
@@ -122,7 +125,7 @@ export function AsrPrecisionSummary({ precision, disabled }: { precision: AsrPre
   return (
     <p className="asr-summary" data-testid="asr-summary">
       <span>
-        {route.kind === 'local' ? <>Transcrição: <b>{asrRouteLabel(route)}</b> · {precision.model === 'auto' ? <>precisão <b>{LABELS[precision.mode]}</b></> : <>IA <b>{ASR_MENU[precision.model].title}</b></>}{precision.check ? <> · <b>conferência dupla</b></> : null}</> : <>Transcrição: <b>{asrRouteLabel(route)}</b>{problem ? <> · <b className="warn">{problem}</b></> : null}</>}
+        {route.kind === 'local' ? <><b>{asrRouteLabel(route)}</b> · {precision.model === 'auto' ? <>precisão <b>{LABELS[precision.mode]}</b></> : <>IA <b>{ASR_MENU[precision.model].title}</b></>}{precision.check ? <> · <b>conferência dupla</b></> : null}</> : <>Transcrição: <b>{asrRouteLabel(route)}</b>{problem ? <> · <b className="warn">{problem}</b></> : null}</>}
       </span>
       <button type="button" className="sm ghost" disabled={disabled} onClick={() => openSettings('transcricao')} data-testid="asr-change">
         <Settings2 size={14} aria-hidden /> Alterar

@@ -5,6 +5,8 @@
  * Texto novo sem tradução aparece em português até entrar aqui (veja scripts/i18n-missing.mjs).
  */
 const en: Record<string, string> = {
+  "possível mudança de assunto": "possible topic change",
+  "Há frases com pouco vocabulário em comum. Confira se o assunto mudou.": "Some sentences share few keywords. Check for a topic change.",
   "Abrindo o vídeo": "Opening the video",
   "duração {0} s": "duration {0} s",
   "o vídeo não tem faixa de áudio": "the video has no audio track",
@@ -191,8 +193,8 @@ const en: Record<string, string> = {
   "tem emoção ou opinião forte": "has strong emotion or opinion",
   "entrega uma conclusão": "delivers a conclusion",
   "voz mais animada que o resto do vídeo": "voice livelier than the rest of the video",
-  "termina com a ideia fechada": "ends with the idea complete",
-  "fala de um assunto só": "talks about a single topic",
+  "termina no fim de uma frase": "ends at a sentence boundary",
+  "retoma palavras do início": "repeats keywords from the start",
   "ritmo de fala bom": "good speech pace",
   "começo fraco: confira se dá para começar mais à frente": "weak start: check whether it can start further ahead",
   "pode depender do que foi dito antes": "may depend on what was said before",

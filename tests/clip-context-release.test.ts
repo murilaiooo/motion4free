@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Word } from '../src/core/types';
 import { buildTranscriptIndex, escapedUtf8Bytes, partitionContextWindows } from '../src/editorial/clip-context';
-import { findContextualMoments, nudgeContextMoment } from '../src/editorial/clip-candidates';
+import { findContextualMoments, nudgeContextMoment, groundedMoment, titleFor } from '../src/editorial/clip-candidates';
 import { originalOutputSpans } from '../src/editorial/clip-source-map';
 import { discoverContextualMoments } from '../src/editorial/clip-discovery';
 
@@ -82,4 +82,26 @@ describe('issue #102 QA: long source context, bounded calls, manual edits and so
     expect(spans).toEqual([{ sourceId: 'a'.repeat(64), sourceStart: 40,
       sourceEnd: 49.5, outputStart: 0, outputEnd: 9.5 }]);
   });
+});
+
+it('flags unrelated sentences for review and selects a different grounded title when available', () => {
+  const speech = 'Montanhas nevadas atraem turistas durante todo inverno. Cientistas publicaram resultados sobre bactérias resistentes ontem. Ônibus urbanos circulam perto daquele estádio municipal.';
+  const words = speech.split(' ').map((text, i) => ({ id: 'w' + i, text, start: i, end: i + 0.9 }));
+  const index = buildTranscriptIndex(words, words.length);
+  const last = words.length - 1;
+  const clip = groundedMoment(index, 0, last, options)!;
+  expect(clip.sourceEvidence?.review.join(' ')).toContain('assunto mudou');
+  expect(clip.reasons[0]).toBe('possível mudança de assunto');
+  const used = new Set([clip.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]);
+  const second = titleFor(index, 0, last, undefined, used);
+  expect(second).toBeTruthy();
+  expect(second).not.toBe(clip.title);
+  expect(speech).toContain(second);
+});
+
+it('requests review even when the last sentence repeats the first topic after unrelated passages', () => {
+  const speech = 'Pesquisadores estudam planetas distantes. Ônibus urbanos circulam diariamente. Montanhas nevadas atraem turistas. Pesquisadores estudam planetas distantes.';
+  const words = speech.split(' ').map((text, i) => ({ id: 'w' + i, text, start: i, end: i + 0.9 }));
+  const clip = groundedMoment(buildTranscriptIndex(words, words.length), 0, words.length - 1, options)!;
+  expect(clip.sourceEvidence?.review.join(' ')).toContain('assunto mudou');
 });

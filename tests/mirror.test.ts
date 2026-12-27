@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ASR_MODEL_REPOS, llmModelRecord, mirrorCdnUrl, upstreamUrl } from '../src/core/mirror';
+import { ASR_MODEL_REPOS, llmModelRecord, mirrorCdnUrl, mirrorWasmPaths, upstreamUrl } from '../src/core/mirror';
 import { ASR_CANDIDATES, ASR_REPOS, PARAKEET_FILES } from '../src/core/asr-models';
 import { DEFAULT_LLM, LLM_MODELS, localAiErrorKey } from '../src/core/llm-models';
 
@@ -128,4 +128,15 @@ describe('espelho dos modelos de texto opcionais (WebLLM)', () => {
     // #72: cota de armazenamento cheia é falta de espaço, não de placa de vídeo
     expect(localAiErrorKey("QuotaExceededError: Failed to execute 'put' on 'Cache': Quota exceeded.")).toBe('IA_SEM_ESPACO');
   });
+});
+
+it('encaminha o carregador e o WASM pelo site sem alterar o caminho de reserva', () => {
+  const cdn = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1/dist/';
+  const paths = { mjs: cdn + 'a.mjs', wasm: cdn + 'b.wasm' };
+  const site = 'https://site.dev';
+  expect(mirrorWasmPaths(paths, site)).toEqual({
+    mjs: site + '/cdn/npm/onnxruntime-web@1/dist/a.mjs',
+    wasm: site + '/cdn/npm/onnxruntime-web@1/dist/b.wasm',
+  });
+  expect(paths.wasm).toBe(cdn + 'b.wasm');
 });

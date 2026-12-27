@@ -3,7 +3,7 @@ import { AppError } from '../src/core/errors';
 import { parseEditPlan } from '../src/core/schema';
 import type { Word } from '../src/core/types';
 import { autoEdit } from '../src/editorial/auto-edit';
-import { adjustCut, applyStyle, editCaptionText, listCuts, restoreCut, segmentsFromCuts, withSegments, type EditContext } from '../src/editorial/ops';
+import { adjustCut, applyStyle, editCaptionText, editCaptionTexts, listCuts, restoreCut, segmentsFromCuts, withSegments, type EditContext } from '../src/editorial/ops';
 import { outputDuration } from '../src/engine/timeline';
 
 const words: Word[] = [
@@ -146,4 +146,10 @@ describe('trocar estilo', () => {
     expect(next.captions.find((c) => c.wordIds.join() === 'w4,w5')!.text).toBe('Primeira dica!');
     expect(applyStyle(next, ctx, 'pop').captions.find((c) => c.wordIds.join() === 'w4,w5')!.text).toBe('Primeira dica!');
   });
+});
+
+it('uma correção inválida cancela o lote inteiro', () => {
+  const before = structuredClone(plan);
+  expect(code(() => editCaptionTexts(plan, new Map([['c1', 'Outro nome'], ['c2', ' ']])))).toBe('M4F-501');
+  expect(plan).toEqual(before);
 });

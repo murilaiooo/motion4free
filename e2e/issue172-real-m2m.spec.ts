@@ -5,9 +5,9 @@ import { readFile } from 'node:fs/promises';
 test('M2M100 translates Russian captions to Portuguese and preserves the source (#172)', async ({ page }, info) => {
   test.skip(process.env.M4F_REAL_M2M !== '1', 'Downloads the real multilingual translation model');
   test.setTimeout(600_000);
-  const weights: string[] = [];
+  const modelUrls: string[] = [];
   page.context().on('request', (request) => {
-    if (request.url().includes('Xenova/m2m100_418M/resolve/') && request.url().includes('/onnx/')) weights.push(request.url());
+    if (request.url().includes('Xenova/m2m100_418M/resolve/')) modelUrls.push(request.url());
   });
   await page.goto('/');
   await pickVideos(page, 'e2e/fixtures/fala-com-pausas.webm');
@@ -25,8 +25,9 @@ test('M2M100 translates Russian captions to Portuguese and preserves the source 
   const error = page.getByTestId('translation-error');
   await expect(translated.or(error)).toBeVisible({ timeout: 480_000 });
   expect(await error.allTextContents()).toEqual([]);
-  expect(weights.length).toBeGreaterThan(0);
-  expect(weights.every(url => url.includes('/9c374f0b7aca709787cea97b047bfbbd1559d177/'))).toBe(true);
+  expect(modelUrls.some(url => url.includes('/onnx/'))).toBe(true);
+  expect(modelUrls.some(url => url.endsWith('/tokenizer_config.json'))).toBe(true);
+  expect(modelUrls.every(url => url.includes('/9c374f0b7aca709787cea97b047bfbbd1559d177/'))).toBe(true);
   const cues = await captions();
   await info.attach('synthetic-pt', {body: JSON.stringify(cues.map(c => c.text)), contentType:'application/json'});
   // Golden output of the pinned model. The literal greeting needs an editorial correction in pt-BR.

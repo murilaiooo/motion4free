@@ -24,7 +24,7 @@ export interface AutoEditOptions {
 export function autoEdit(durationSec: number, silences: TimeRange[], words: Word[], style: StyleDNA = DEFAULT_STYLE, opts: AutoEditOptions = {}): EditPlan {
   const clips = opts.clips ?? [{ id: 'c1', name: '', duration: durationSec, framing: null }];
   const segments = splitAtClips(planKeepSegments(durationSec, silences, words), clips);
-  const captions = buildCaptions(words, segments, captionOptionsFor(style));
+  const captions = buildCaptions(words, segments, captionOptionsFor(style), clips);
   const scenes = proposeScenes(words, segments, style, { ...NO_SCENE_OPTIONS, joins: clipJoins(segments, clips) });
   return {
     version: 6,

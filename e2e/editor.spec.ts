@@ -142,3 +142,24 @@ test('exporta a versão editada (corte restaurado) num MP4 válido', async ({ pa
   expect((await input.getPrimaryAudioTrack())?.codec).toBe('aac');
   expect(Math.abs((await input.computeDuration()) - shown)).toBeLessThan(0.2);
 });
+
+test('busca, substitui nas duas legendas e desfaz em um passo', async ({ page }) => {
+  await openVideo(page);
+  await editCaption(page, 'c1', 'Dica rápida.');
+  const input = page.locator('#caption-search');
+  await input.fill('dica');
+  await input.press('Enter');
+  await input.press('Enter');
+  await expect(page.locator('.caption-search [role=status]')).toHaveText('2 / 2');
+  await page.getByPlaceholder('Substituir por').fill('Ideia');
+  await page.getByText('Substituir em todas (2)').click();
+  await expect(page.getByTestId('caption-c1')).toHaveText('Ideia rápida.');
+  await expect(page.getByTestId('caption-c2')).toHaveText('Primeira Ideia.');
+  await page.getByTestId('undo').click();
+  await expect(page.getByTestId('caption-c1')).toHaveText('Dica rápida.');
+  await expect(page.getByTestId('caption-c2')).toHaveText('Primeira dica.');
+  await page.getByTestId('redo').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-srt').click()]);
+  const { readFile } = await import('node:fs/promises');
+  expect((await readFile(await download.path(), 'utf8')).match(/Ideia/g)).toHaveLength(2);
+});

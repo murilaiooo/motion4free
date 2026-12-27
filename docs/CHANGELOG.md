@@ -1,3 +1,41 @@
+## 0.48.0 | Revisão de legendas antes da exportação
+
+- A tradução tenta carregar o motor e o modelo pelo próprio site antes de recorrer aos servidores externos.
+- Confira o texto direto do rascunho. Busque palavras ou frases inteiras, veja a substituição e corrija uma ou várias legendas. Desfazer reverte o lote. A revisão inclui todas as marcações no tempo da edição.
+- A quebra mantém termos como “da ciência” juntos quando há espaço. A legenda termina no salto de imagem ou na troca de arquivo. Correções de falas inteiras sobrevivem à mudança de estilo, inclusive em cópias com textos diferentes.
+- O editor identifica os modelos de transcrição usados. A análise sem rosto preserva o enquadramento anterior.
+- Os cartões de clipe mostram o motivo da revisão. A busca reaproveita comparações de frases e distâncias entre candidatos.
+
+## 0.47.3 | Mudança de assunto no meio de um clipe
+
+- A busca por clipes sinaliza duas quebras consecutivas de vocabulário entre frases, mesmo que a primeira e a última falem do mesmo tema. A sugestão continua disponível para revisão e seleção manual.
+
+## 0.47.2 | Revisão de clipes e quadros da galeria
+
+- A busca local procura títulos distintos na fala original e usa o horário quando não encontra outra frase segura.
+- Sugestões com três ou mais frases e baixa sobreposição de vocabulário entre as metades ficam para revisão. O fim de uma frase deixa de ser apresentado como garantia de que a ideia está completa.
+- A galeria usa um modo de leitura consistente ao gerar imagens de referência.
+
+## 0.47.1 | Idioma do vídeo e tradução local
+
+- A chamada automática no fim do vídeo acompanha a fala em português ou inglês. Se não for possível escolher um idioma compatível, a edição omite a chamada automática. Chamadas personalizadas continuam com o texto da pessoa.
+- A descoberta de arquivos do tradutor usa a mesma revisão dos pesos do modelo.
+- O resumo de transcrição local deixa de repetir o título.
+
+## 0.47.0 | Configuração de edição e legendas
+
+- O Assistente de edição separa os comandos simples, a IA no computador e o uso de uma chave externa. As exceções por tarefa aparecem junto da escolha principal.
+- Consultar outro serviço preserva o modelo padrão. O teste do modelo selecionado aparece antes do catálogo. Uma única autorização de texto cobre testes e pedidos, com confirmação individual antes de enviar.
+- Fala e legendas reúne idioma, precisão e serviço. Quem transcreve por API pode abrir a chave na própria tela, sem ativar o assistente nem autorizar o envio de áudio.
+- Privacidade considera o modelo de cada tarefa, inclusive as escolhas do projeto atual. O criador de clipes mostra a IA escolhida para comparar momentos.
+
+## 0.46.0 — Biblioteca e recuperação da edição
+
+- A tela inicial dá acesso direto a Meus projetos. A busca aceita o nome do projeto ou do arquivo original, com ou sem acentos.
+- O editor oferece uma nova tentativa quando o navegador recusa a gravação. Fechar o projeto ou trocar de vídeo com alterações não salvas exige uma escolha. Fechar a aba com alterações pendentes solicita o aviso nativo do navegador.
+- A lista de clipes permanece acessível ao voltar do editor, mesmo para quem entrou direto pelo seletor de vídeo longo.
+- A prévia permite comparar cinco modelos e pausar a animação. Ela para fora da tela e começa parada se o sistema pede movimento reduzido.
+
 ## 0.45.4 — Origem das legendas traduzidas (#172)
 
 - Projetos novos ou antigos que gerarem uma tradução local passam a guardar o nome e a revisão exata do modelo. O M2M100 usa pesos fixos; a primeira tradução multilíngue após atualizar precisa de conexão para baixá-los. Faixas anteriores continuam legíveis e editáveis.

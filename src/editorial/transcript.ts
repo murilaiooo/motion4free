@@ -108,3 +108,29 @@ export function paginate(blocks: TranscriptBlock[], perPage: number): Transcript
 export function pageOfCaption(pages: TranscriptBlock[][], captionId: string): number {
   return pages.findIndex((p) => p.some((b) => b.kind === 'caption' && b.id === captionId));
 }
+
+/** Busca literal por termos inteiros. Nomes com símbolos e substituições com $ são texto. */
+export function findCaptions(captions: Caption[], query: string, replacement: string) {
+  const term = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!term) return [];
+  const pattern = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])${term}(?![\\p{L}\\p{M}\\p{N}_])`, 'giu');
+  return captions.flatMap(({ id, text, start }) => {
+    if (text.search(pattern) < 0) return [];
+    return [{ id, text, start, after: text.replace(pattern, () => replacement.trim()) }];
+  });
+}
+
+export function flaggedWords(words: Word[], captions: Caption[]) {
+  const flagged = new Map(words.filter(w => w.needsReview).map(w => [w.id, w.text.trim()]));
+  if (!flagged.size) return [];
+  return captions.flatMap(c => {
+    const tokens = tokensOf(c);
+    const remaining = new Set(c.wordIds.filter(id => flagged.has(id)));
+    return tokens.flatMap(({ text, start }, index) => {
+      const id = [...remaining].find(key => flagged.get(key) === text);
+      if (!id) return [];
+      remaining.delete(id);
+      return [{ id: c.id, index, text, start }];
+    });
+  });
+}

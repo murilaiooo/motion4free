@@ -231,8 +231,8 @@ export function aiProblem(s: AiSettings): string | null {
  * Atalho da mesa de edição e do criador de clipes: mostra qual IA está em uso e leva para Configurações.
  * As opções técnicas (chaves, modelos, tamanhos) não ficam na mesa.
  */
-export function AiStatusLine({ onReady }: { onReady?: () => void } = {}) {
-  const s = useAiSettings();
+export function AiStatusLine({ onReady, task = 'creative-brief' }: { onReady?: () => void; task?: AiTask } = {}) {
+  const s = routedSettings(useAiSettings(), task);
   useKeysVersion();
   const problem = aiProblem(s);
   const [asking, setAsking] = useState(false);
@@ -242,7 +242,7 @@ export function AiStatusLine({ onReady }: { onReady?: () => void } = {}) {
     <div className={`ai-status ${problem ? 'warn' : ''}`} data-testid="ai-status">
       <Sparkles size={15} aria-hidden />
       <span>
-        <b>IA: {aiLabel(s)}{Object.keys(s.taskRoutes ?? {}).length || Object.keys(s.projectRoutes ?? {}).length ? ' · com escolhas por tarefa' : ''}</b>
+        <b>IA: {aiLabel(s)}{s.taskRoutes?.[task] || s.projectRoutes?.[activeAiScope()]?.[task] ? ' · com escolhas por tarefa' : ''}</b>
         <small className="hint">
           {problem
             ? `${problem} Enquanto isso, os pedidos usam as regras.`
@@ -269,7 +269,7 @@ export function AiStatusLine({ onReady }: { onReady?: () => void } = {}) {
       {needsConsent && asking && provider && s.provider && (
         <div className="ai-consent-inline" role="group" aria-label="Autorizar envio de texto" data-testid="ai-consent-inline">
           <p>
-            Para usar <b>{s.remote?.label}</b>, o app envia ao <b>{provider.name}</b> ({provider.host}) <b>só texto</b>: as instruções do app, o seu pedido e trechos da fala transcrita. <b>Vídeo, áudio e arquivos nunca saem deste computador.</b>
+            Para usar <b>{s.remote?.label}</b>, o app envia ao <b>{provider.name}</b> ({provider.host}) <b>só texto</b>: as instruções do app, o seu pedido e trechos da fala transcrita. <b>Este pedido não inclui áudio nem vídeo.</b>
           </p>
           <p className="hint">
             {s.remote?.pricing === 'gratis' ? 'Modelos marcados como grátis podem ter limite de uso do próprio serviço.' : 'Pode consumir cota ou gerar cobrança na sua conta do serviço.'} Antes de cada envio você ainda vê o conteúdo completo e confirma. Dá para tirar a autorização em Configurações › Privacidade.{' '}
@@ -320,7 +320,7 @@ export function LocalModelPicker() {
   return (
     <div className="set-sub" data-testid="ai-models">
       <p className="set-sub-title">Tamanho da IA no navegador</p>
-      <p className="hint">Maior entende melhor, mas baixa mais e precisa de uma placa de vídeo mais forte. Na dúvida, use o Padrão; se der erro de memória (M4F-1013), troque pelo Leve.</p>
+      <p className="hint">Comece pelo Padrão. Se faltar memória, escolha Leve.</p>
       {space && space.free !== null && (
         <p className="hint" data-testid="ai-space">
           O navegador informa <b>{formatBytes(space.free)}</b> livres para o app. Alguns navegadores (como o Brave) informam um número menor que o real para proteger a privacidade; por isso o app tenta baixar mesmo assim e só avisa (M4F-1014) se faltar espaço de verdade.

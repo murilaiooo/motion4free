@@ -1,8 +1,7 @@
-import { sourceToOutput } from '../engine/timeline';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Caption, Segment, Word } from '../core/types';
-import { activeToken, buildTranscript, pageOfCaption, paginate, type TranscriptBlock } from '../editorial/transcript';
+import { activeToken, buildTranscript, findCaptions, flaggedWords, pageOfCaption, paginate, type TranscriptBlock } from '../editorial/transcript';
 
 const PER_PAGE = 80;
 const fmt = (s: number) => `${s.toFixed(2).replace('.', ',')} s`;
@@ -15,7 +14,7 @@ interface Props {
   playing: boolean;
   onSeek: (t: number) => void;
   /** corrige o texto de uma legenda (erros aparecem na área de avisos do editor) */
-  onEdit: (captionId: string, text: string) => void;
+  onChange: (changes: ReadonlyMap<string, string>) => void;
   disabled?: boolean;
 }
 
@@ -24,8 +23,14 @@ interface Props {
  * palavra leva a prévia até ela e abre a legenda para corrigir ali mesmo. Palavras de trechos cortados
  * aparecem riscadas. Vídeos longos são paginados.
  */
-export function Transcript({ words, captions, segments, time, playing, onSeek, onEdit, disabled }: Props) {
-  const review = useMemo(() => words.filter((word) => word.needsReview).map((word) => ({ ...word, out: sourceToOutput(segments, word.start) })).filter((word) => word.out !== null), [words, segments]);
+export function Transcript({ words, captions, segments, time, playing, onSeek, onChange, disabled }: Props) {
+  const review = useMemo(() => flaggedWords(words, captions), [words, captions]);
+  const [query, setQuery] = useState('');
+  const [replacement, setReplacement] = useState('');
+  const [cursor, setCursor] = useState(-1);
+  const results = useMemo(() => findCaptions(captions, query, replacement), [captions, query, replacement]);
+  const match = results[cursor] ?? results[0];
+  const changes = useMemo(() => new Map(results.filter(r => r.after !== r.text).map(r => [r.id, r.after])), [results]);
   const blocks = useMemo(() => buildTranscript(words, captions, segments), [words, captions, segments]);
   const pages = useMemo(() => paginate(blocks, PER_PAGE), [blocks]);
   const [page, setPage] = useState(0);
@@ -34,10 +39,10 @@ export function Transcript({ words, captions, segments, time, playing, onSeek, o
   const active = activeToken(blocks, time);
   const activeKey = active ? `${active.captionId}:${active.index}` : '';
   // funções estáveis para o parágrafo (memo) não ser redesenhado a cada quadro do player
-  const latest = useRef({ onSeek, onEdit, disabled });
-  latest.current = { onSeek, onEdit, disabled };
+  const latest = useRef({ onSeek, onChange, disabled });
+  latest.current = { onSeek, onChange, disabled };
   const seek = useCallback((t: number) => latest.current.onSeek(t), []);
-  const edit = useCallback((id: string, text: string) => latest.current.onEdit(id, text), []);
+  const edit = useCallback((id: string, text: string) => latest.current.onChange(new Map([[id, text]])), []);
   const open = useCallback((id: string) => !latest.current.disabled && setEditing(id), []);
   const close = useCallback(() => setEditing(null), []);
 
@@ -69,6 +74,23 @@ export function Transcript({ words, captions, segments, time, playing, onSeek, o
     }
   }, [activeKey, page, playing, pages, editing]);
 
+  function locate(id: string, start: number) {
+    setPage(Math.max(0, pageOfCaption(pages, id)));
+    seek(start);
+    requestAnimationFrame(() => {
+      rootRef.current?.querySelector(`[data-cap="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function navigate(step: number, fromPreview = false) {
+    if (!results.length) return;
+    const current = results[cursor] ? cursor : fromPreview ? 0 : step > 0 ? -1 : 0;
+    const next = (current + step + results.length) % results.length;
+    setCursor(next);
+    const hit = results[next]!;
+    locate(hit.id, hit.start);
+  }
+
   if (blocks.length === 0) {
     return <p className="hint">Este vídeo não tem legendas (nenhuma fala reconhecida).</p>;
   }
@@ -78,10 +100,40 @@ export function Transcript({ words, captions, segments, time, playing, onSeek, o
     <div className="transcript-wrap">
       {review.length > 0 && <details className="fold">
         <summary>Revisar {review.length} palavras sinalizadas na transcrição</summary>
-        <p className="hint">Padrões que o reconhecimento às vezes confunde. Mantive a fala e as repetições fora do silêncio; esta marca não é uma pontuação de confiança. Ouça antes de corrigir ou cortar.</p>
-        <div className="examples">{review.slice(0, 24).map((word) => <button type="button" className="example" key={word.id} onClick={() => onSeek(word.out! + 0.001)}>{fmt(word.out!)}: {word.text}</button>)}</div>
-        {review.length > 24 && <p className="hint">Primeiras 24 marcações; revise também as demais legendas.</p>}
+        <p className="hint">Ouça a palavra no vídeo antes de corrigir.</p>
+        <div className="examples flagged-words">{review.map(w => (
+          <button type="button" className="example" key={`${w.id}:${w.index}`} onClick={() => locate(w.id, w.start)}>{fmt(w.start)}: {w.text}</button>
+        ))}</div>
       </details>}
+      <div className="caption-search">
+        <input id="caption-search" type="search" placeholder="Buscar nas legendas" aria-label="Buscar nas legendas"
+          maxLength={120} value={query} onChange={e => { setQuery(e.target.value); setCursor(-1); if (!e.target.value.trim()) setReplacement(''); }}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              navigate(e.shiftKey ? -1 : 1);
+            }
+          }} />
+        {query.trim() && (!match ? <span role="status" className="hint">Nenhuma legenda encontrada</span> : <>
+          <div className="pager">
+            <button className="sm icon ghost" aria-label="Resultado anterior" onClick={() => navigate(-1, true)}><ChevronLeft size={16} /></button>
+            <button className="sm ghost" onClick={() => locate(match.id, match.start)}>{fmt(match.start)}</button>
+            <span role="status">{results.indexOf(match) + 1} / {results.length}</span>
+            <button className="sm icon ghost" aria-label="Próximo resultado" onClick={() => navigate(1, true)}><ChevronRight size={16} /></button>
+          </div>
+          <input placeholder="Substituir por" aria-label="Substituir por" maxLength={120} value={replacement} onChange={e => setReplacement(e.target.value)} />
+          <div className="hint caption-comparison" translate="no">
+            <span>{match.text}</span>
+            {replacement.trim() && <strong>→ {match.after}</strong>}
+          </div>
+          <div className="caption-actions">
+            <button className="sm" disabled={disabled || !replacement.trim() || !changes.has(match.id)}
+              onClick={() => onChange(new Map([[match.id, match.after]]))}>Só nesta legenda</button>
+            {changes.size > 1 && <button className="sm" disabled={disabled || !replacement.trim()}
+              onClick={() => onChange(changes)}>Substituir em todas ({changes.size})</button>}
+          </div>
+        </>)}
+      </div>
       <p className="hint transcript-legend">
         <span className="kbd">Enter</span> confirma · <span className="kbd">Esc</span> cancela · <s>riscado</s> = trecho cortado
       </p>
@@ -166,7 +218,7 @@ function CaptionInput({ id, text, start, onDone, onEdit }: { id: string; text: s
       <input
         ref={ref}
         defaultValue={text}
-        maxLength={140}
+        maxLength={120}
         size={Math.max(8, Math.min(48, text.length + 2))}
         data-testid={`caption-input-${id}`}
         aria-label={`Legenda em ${fmt(start)}`}

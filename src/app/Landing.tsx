@@ -1,5 +1,5 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
-import { Captions, Check, Clapperboard, Cpu, FileVideo, Film, HardDrive, History, Layers, MessageSquareText, Move, RectangleVertical, Scissors, ShieldCheck, Upload, WandSparkles } from 'lucide-react';
+import { Captions, Check, ChevronLeft, ChevronRight, FolderOpen, Pause, Play, Clapperboard, Cpu, FileVideo, Film, HardDrive, History, Layers, MessageSquareText, Move, RectangleVertical, Scissors, ShieldCheck, Upload, WandSparkles } from 'lucide-react';
 import './landing.css';
 import './clips.css';
 import { PROCESSING_STEPS, processingStep } from '../core/steps';
@@ -15,7 +15,15 @@ import { SPEECH_LANGUAGE } from '../core/asr-models';
 import { usePrivacyStatus } from './usePrivacyStatus';
 import { openSettings } from './settings/route';
 
-function Header(_: { onStorage?: () => void }) {
+function focusLibrary() {
+  const heading = document.getElementById('projects-title');
+  if (!heading) return false;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+  return true;
+}
+
+function Header({ library }: { library: boolean }) {
   return (
     <header className="land-nav">
       <a className="brand" href="./" aria-label="Motion4Free">
@@ -23,6 +31,9 @@ function Header(_: { onStorage?: () => void }) {
         <span className="brand-name">Motion4Free</span>
       </a>
       <nav className="land-links">
+        {library && <button className="ghost sm jump-projects" onClick={focusLibrary} data-testid="jump-projects" aria-label="Meus projetos">
+          <FolderOpen size={17} aria-hidden /><span>Meus projetos</span>
+        </button>}
         <a className="hide-sm" href="#como-funciona">Como funciona</a>
         <a href="?galeria">Modelos</a>
         <SettingsButton />
@@ -105,26 +116,25 @@ function Marked({ children }: { children: ReactNode }) {
   return <mark className="lp-mark">{children}</mark>;
 }
 
-/** Celular da primeira dobra: um modelo tocando ao vivo, com anotações à mão do que o app fez. */
-function HeroPhone({ styleId }: { styleId: string }) {
+function StylePreview({ styles }: { styles: ReturnType<typeof listTemplates> }) {
+  const [index, setIndex] = useState(0);
+  const [play, setPlay] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const style = styles[index];
+  if (!style) return null;
   return (
-    <figure className="lp-phone-wrap" aria-hidden>
-      <span className="lp-phone">
+    <figure className="lp-phone-wrap">
+      <span className="lp-phone" aria-hidden>
         <span className="lp-phone-notch" />
-        <TemplateThumb styleId={styleId} t={4.6} width={232} playing />
+        <TemplateThumb key={style.id} styleId={style.id} t={4.6} width={232} playing={play} resume />
       </span>
-      <span className="lp-note n1">
-        pausas cortadas sozinho
-        <svg viewBox="0 0 80 40" className="lp-arrow"><path d="M2 8 C 30 4, 54 12, 74 32" /><path d="M64 31 L75 33 L72 22" /></svg>
-      </span>
-      <span className="lp-note n2">
-        <svg viewBox="0 0 80 40" className="lp-arrow"><path d="M78 30 C 50 34, 24 26, 6 8" /><path d="M8 19 L5 7 L16 9" /></svg>
-        legenda palavra por palavra
-      </span>
-      <span className="lp-note n3">
-        MP4 pronto, sem marca d’água
-        <svg viewBox="0 0 80 40" className="lp-arrow"><path d="M4 30 C 28 36, 52 24, 72 6" /><path d="M61 6 L73 5 L71 17" /></svg>
-      </span>
+      <figcaption className="lp-preview-controls">
+        <button className="icon ghost" aria-label="Modelo anterior" onClick={() => setIndex((index + styles.length - 1) % styles.length)}><ChevronLeft size={18} /></button>
+        <button className="icon ghost" aria-label="Prévia animada" aria-pressed={play} data-testid="preview-play" onClick={() => setPlay(!play)}>
+          {play ? <Pause size={16} /> : <Play size={16} />}
+        </button>
+        <strong aria-live="polite" data-testid="preview-style">{style.name}</strong>
+        <button className="icon ghost" aria-label="Próximo modelo" data-testid="preview-next" onClick={() => setIndex((index + 1) % styles.length)}><ChevronRight size={18} /></button>
+      </figcaption>
     </figure>
   );
 }
@@ -195,7 +205,6 @@ export function Landing({
   notices,
   options,
   projects,
-  onStorage,
   focusProjects = false,
   onProjectsFocused,
   mode = 'editar',
@@ -210,7 +219,6 @@ export function Landing({
   notices: ReactNode;
   options?: ReactNode;
   projects?: ReactNode;
-  onStorage?: () => void;
   focusProjects?: boolean;
   onProjectsFocused?: () => void;
   mode?: LandingMode;
@@ -226,19 +234,13 @@ export function Landing({
     if (!pendingName) setUserBackdropFile(null);
   }, []);
   useEffect(() => {
-    if (!focusProjects) return;
-    const heading = document.getElementById('projects-title');
-    if (!heading) return;
-    heading.setAttribute('tabindex', '-1');
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: 'start', behavior: 'instant' });
-    onProjectsFocused?.();
+    if (focusProjects && focusLibrary()) onProjectsFocused?.();
   }, [focusProjects, projects, onProjectsFocused]);
   // "Como funciona" acompanha o caminho escolhido (abas na própria seção)
   const clips = mode === 'clipes' && !pendingName && !!onLongFile;
   const all = listTemplates();
   const examples = SHOWCASE.map((id) => all.find((t) => t.id === id)).filter((t) => t !== undefined);
-  const hero = examples[0];
+
   const videosOf = (list: FileList | null) => (list ? Array.from(list).filter((f) => f.type.startsWith('video/') || f.name.match(/\.(mp4|mov|webm|mkv)$/i)) : []);
   const dropOn = (kind: LandingMode) => ({
     onDragOver: (e: DragEvent) => {
@@ -257,11 +259,11 @@ export function Landing({
   });
   const toStart = () => {
     document.getElementById('comecar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    document.querySelector<HTMLInputElement>('#comecar input[type="file"]')?.focus();
+    document.querySelector<HTMLInputElement>(clips ? '[data-testid="long-file-input"]' : '[data-testid="file-input"]')?.click();
   };
   return (
     <div className="land lp">
-      <Header onStorage={onStorage} />
+      <Header library={!!projects} />
 
       <main>
         <section className="lp-start" id="comecar">
@@ -272,14 +274,14 @@ export function Landing({
                   <>Continue <Marked>seu projeto.</Marked></>
                 ) : (
                   <>
-                    Grave do seu jeito. <span className="lp-h1-soft">O resto sai com <Marked>cara de estúdio.</Marked></span>
+                    Grave do seu jeito. <span className="lp-h1-soft"><Marked>Edite no navegador.</Marked></span>
                   </>
                 )}
               </h1>
               <p className="lp-lead">
                 {pendingName
                   ? 'Suas edições estão guardadas. Só falta escolher de novo o vídeo original.'
-                  : 'Escolha por onde começar. O app corta as pausas, escreve a legenda e anima tudo, e você muda o que quiser depois.'}
+                  : 'Escolha os arquivos ou arraste para uma das opções abaixo.'}
               </p>
 
               {notices}
@@ -303,7 +305,7 @@ export function Landing({
                       <span className="lp-path-body">
                         <span className="lp-path-tag">Reels, TikTok e Shorts</span>
                         <strong>Editar meus vídeos</strong>
-                        <span className="lp-path-text">Um vídeo ou vários clipes curtos viram um vídeo pronto, com pausas cortadas, legenda e animação.</span>
+                        <span className="lp-path-text">Junte cenas, corte pausas e ajuste as legendas na linha do tempo.</span>
                         <span className="btn primary lp-path-btn"><Upload size={17} aria-hidden /> Escolher vídeos</span>
                         <span className="lp-path-sub" data-testid="import-limits">ou arraste aqui · {importLimitsText()} · fala em {SPEECH_LANGUAGE.label}</span>
                       </span>
@@ -316,8 +318,8 @@ export function Landing({
                         <span className="lp-path-art" aria-hidden><LongToClipsDemo /></span>
                         <span className="lp-path-body">
                           <span className="lp-path-tag">Podcast, aula, live</span>
-                          <strong>Cortar um vídeo longo em clipes</strong>
-                          <span className="lp-path-text">O app ouve o vídeo inteiro, acha os melhores momentos e entrega cada corte vertical com legenda.</span>
+                          <strong>Criar clipes</strong>
+                          <span className="lp-path-text">Revise os trechos sugeridos e exporte cada corte com legendas.</span>
                           <span className="btn lp-path-btn"><Upload size={17} aria-hidden /> Escolher vídeo longo</span>
                           <span className="lp-path-sub">ou arraste aqui · de 2 min a 2 h · fala em {SPEECH_LANGUAGE.label} · vídeos seus ou com autorização</span>
                         </span>
@@ -348,7 +350,7 @@ export function Landing({
                 </li>
               </ul>
             </div>
-            {hero && <HeroPhone styleId={hero.id} />}
+            {!pendingName && <StylePreview styles={examples} />}
           </div>
         </section>
 
@@ -494,7 +496,7 @@ export function Landing({
           <span className="lp-hand">bora?</span>
           <h2>Seu próximo vídeo começa <Marked>agora.</Marked></h2>
           <button className="primary lp-cta-btn" onClick={toStart} disabled={busy}>
-            <Upload size={17} aria-hidden /> Escolher meus vídeos
+            <Upload size={17} aria-hidden /> {clips ? 'Escolher vídeo longo' : 'Escolher meus vídeos'}
           </button>
         </section>
       </main>
@@ -509,7 +511,7 @@ export function Processing({ progress, fileName, title = 'Editando seu vídeo', 
   const snap = useProgressClock(progress);
   return (
     <div className="land">
-      <Header />
+      <Header library={false} />
       <main className="processing">
         <div className="proc-card card" data-testid="processing">
           <div className="proc-head">

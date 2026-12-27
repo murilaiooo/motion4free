@@ -3,11 +3,11 @@ import { Check, Copy, Download, KeyRound, Lock, Monitor, Moon, RotateCcw, Shield
 import { AppError, toAppError } from '../../core/errors';
 import { APP_BUILT_AT, APP_COMMIT, APP_VERSION, VERSION_LABEL } from '../../version';
 import { webGpuAvailable } from '../../ai/local-ai';
-import { deleteVault, forgetKey, getKey, isRemembered, legacyGeminiKey, lockVault, removeLegacyGeminiKey, useKeysVersion, vaultState } from '../../ai/credentials/keys';
-import { PROVIDERS, PROVIDER_IDS } from '../../ai/providers/registry';
+import { deleteVault, forgetKey, getKey, isRemembered, legacyGeminiKey, lockVault, setSessionKey, removeLegacyGeminiKey, useKeysVersion, vaultState } from '../../ai/credentials/keys';
+import { PROVIDERS, PROVIDER_IDS, keyLooksWrong, type ProviderId } from '../../ai/providers/registry';
 import { AsrPrecisionOption } from '../AsrPrecisionOption';
 import type { AsrPrecision } from '../asr-precision';
-import { aiLabel, setAiSettings, useAiSettings } from '../AiOptions';
+import { setAiSettings, useAiSettings } from '../AiOptions';
 import { ErrorBox } from '../ErrorBox';
 import { setTheme, useTheme, type Theme } from '../TopBar';
 import { resetWorkbenchLayout } from '../workbench/EditorWorkspace';
@@ -25,27 +25,26 @@ import { usePrivacyStatus } from '../usePrivacyStatus';
 
 /* ---------- Transcrição ---------- */
 
-/** Exemplo animado: a mesma fala escrita pelo modo Rápida (com um erro) e pelo Precisa. */
-function CaptionDemo() {
-  const fast = ['Hoje', 'vou', 'te', 'mostrar', 'três', 'dicas', 'de', 'edissão'];
-  const precise = ['Hoje', 'vou', 'te', 'mostrar', 'três', 'dicas', 'de', 'edição'];
+function AudioKey({ id }: { id: ProviderId }) {
+  const [draft, setDraft] = useState('');
+  const service = PROVIDERS[id];
+  const wrong = !!draft.trim() && keyLooksWrong(id, draft.trim());
   return (
-    <div className="set-demo" aria-label="Exemplo: o modo Rápida pode errar uma palavra (edissão); o Precisa acerta (edição)">
-      {[
-        ['Rápida', fast],
-        ['Precisa', precise],
-      ].map(([who, words]) => (
-        <div key={who as string} className="set-demo-line" aria-hidden>
-          <span className="set-demo-who">{who as string}</span>
-          <span className="set-words">
-            {(words as string[]).map((w, i) => (
-              <span key={i} className={`w ${w === 'edissão' ? 'bad' : w === 'edição' ? 'good' : ''}`} style={{ animationDelay: `${i * 0.18}s` }}>
-                {w}
-              </span>
-            ))}
-          </span>
-        </div>
-      ))}
+    <div className="stack audio-key">
+      {vaultState() === 'trancado' && <UnlockForm />}
+      <form className="set-row" onSubmit={event => {
+        event.preventDefault();
+        if (!draft.trim() || wrong || getKey(id)) return;
+        setSessionKey(id, draft.trim());
+        setDraft('');
+      }}>
+        <input type="password" autoComplete="off" spellCheck={false} value={draft} onChange={event => setDraft(event.target.value)}
+          placeholder="Chave de API" aria-label={`Chave do ${service.name}`} data-testid="audio-key" />
+        <button className="primary sm" disabled={!draft.trim() || wrong} data-testid="audio-use-key">Usar nesta aba</button>
+        <a href={service.keyUrl} target="_blank" rel="noopener noreferrer">Obter chave</a>
+      </form>
+      {wrong && <p className="hint warn-text">{`Esta chave não parece ser do ${service.name}. Confira o serviço escolhido.`}</p>}
+      <p className="hint">A chave vale nesta aba para o serviço escolhido. Adicioná-la não testa a conexão nem envia áudio.</p>
     </div>
   );
 }
@@ -105,21 +104,16 @@ export function TranscriptionSection({ precision }: { precision: AsrPrecision })
   const api = route.provider ? ASR_APIS[route.provider] : null;
   return (
     <div className="stack">
-      <p className="set-lead">
-        A transcrição é quando o app escuta a fala do vídeo e escreve o texto. Esse texto vira a legenda e também é usado para cortar as pausas, sugerir o gancho e achar os melhores momentos nos clipes.{' '}
-        {route.kind === 'local' ? 'Do jeito que está, tudo acontece neste computador: o áudio não é enviado para lugar nenhum.' : 'Do jeito que está, o áudio da fala (não o vídeo) é enviado ao serviço escolhido abaixo.'}
-      </p>
-
       <div className="set-sub" data-testid="asr-route">
-        <p className="set-sub-title">Quem transcreve</p>
-        <div className="set-options">
+        <p className="set-sub-title">Onde transcrever</p>
+        <div className="set-options asr-method">
           <label className="set-option">
             <input type="radio" name="asr-kind" checked={route.kind === 'local'} onChange={() => setAsrRoute({ kind: 'local' })} data-testid="asr-kind-local" />
-            <span><b>Neste computador (Whisper e Parakeet)</b><small className="hint">Grátis, sem conta e sem internet depois do primeiro download. O áudio não sai daqui. Recomendado.</small></span>
+            <span><b>Neste computador</b><small className="hint">Grátis. O áudio fica aqui. Funciona offline após o primeiro download.</small></span>
           </label>
           <label className="set-option">
             <input type="radio" name="asr-kind" checked={route.kind === 'api'} onChange={() => setAsrRoute({ kind: 'api', provider: route.provider ?? 'groq', model: route.model ?? ASR_APIS.groq!.models[0]!.id })} data-testid="asr-kind-api" />
-            <span><b>Por API, com a sua chave</b><small className="hint">Mais rápido em computador fraco e em vídeos longos. O áudio da fala vai para o serviço que você escolher. Só aparecem serviços que devolvem o tempo de cada palavra (necessário para legenda e cortes).</small></span>
+            <span><b>Serviço externo</b><small className="hint">Envia a fala para transcrição. Exige chave de API e pode gerar cobrança.</small></span>
           </label>
         </div>
 
@@ -143,12 +137,7 @@ export function TranscriptionSection({ precision }: { precision: AsrPrecision })
                   ))}
                 </div>
                 <p className="hint">{api.cost}</p>
-                <p className="hint">
-                  Chave do {PROVIDERS[route.provider].name}: {getKey(route.provider) ? <b>aberta nesta aba.</b> : <>
-                    <b>não está aberta.</b>{' '}
-                    <button className="link" onClick={() => openSettings('ia')} data-testid="asr-open-key">Conectar ou abrir a chave em IA e provedores</button>
-                  </>}
-                </p>
+                {getKey(route.provider) ? <p className="hint">Chave disponível nesta aba.</p> : <AudioKey key={route.provider} id={route.provider} />}
                 <label className="set-check">
                   <input type="checkbox" checked={route.audioConsent.includes(route.provider)} data-testid="asr-audio-consent"
                     onChange={(e) => setAsrRoute({ audioConsent: e.target.checked ? [...route.audioConsent.filter((x) => x !== route.provider), route.provider!] : route.audioConsent.filter((x) => x !== route.provider) })} />
@@ -159,55 +148,37 @@ export function TranscriptionSection({ precision }: { precision: AsrPrecision })
                 </label>
                 <label className="set-check">
                   <input type="checkbox" checked={route.fallbackLocal} onChange={(e) => setAsrRoute({ fallbackLocal: e.target.checked })} data-testid="asr-fallback" />
-                  <span>Se a API não estiver pronta ou falhar, transcrever neste computador e me avisar (M4F-308/310). Desligado: o app para e avisa (M4F-309), sem transcrever.</span>
+                  <span>Se o serviço falhar, transcrever neste computador e me avisar.</span>
                 </label>
               </>
             )}
           </div>
         )}
         <p className={`hint ${problem ? 'warn' : ''}`} role="status" data-testid="asr-status">
-          <b>Agora:</b> {asrRouteLabel(route)}{problem ? ` · Atenção: ${problem}.` : ''}
+          {problem ? <><b>Falta configurar</b> · {route.provider && PROVIDERS[route.provider].name} · {problem}</> : asrRouteLabel(route)}
         </p>
       </div>
 
       <fieldset className="set-sub" data-testid="asr-speech-language">
         <legend className="set-sub-title">Idioma falado no vídeo</legend>
-        <div className="set-options">
-          {([
-            ['auto', 'Detectar automaticamente', 'O modelo descobre o idioma sozinho. Para chinês, hindi, árabe, bengali e urdu, escolha o idioma: acerta mais.'] as const,
-            ...LANGUAGE_CODES.map((code) => [code, SPEECH_LANGUAGES[code].label, SPEECH_LANGUAGES[code].native] as const),
-          ]).map(([value, label, detail]) => (
-            <label className="set-option" key={value}>
+        <div className="language-choices">
+          {(['auto', ...LANGUAGE_CODES] as const).map(value => (
+            <label key={value} className="language-choice">
               <input type="radio" name="asr-speech-language" value={value} checked={route.speechLanguage === value}
                 onChange={() => setAsrRoute({ speechLanguage: value })} data-testid={`asr-language-${value}`} />
-              <span><b>{label}</b><small className="hint" translate={value === 'auto' ? undefined : 'no'}>{detail}</small></span>
+              <span>{value === 'auto' ? 'Detectar automaticamente' : SPEECH_LANGUAGES[value].label}</span>
             </label>
           ))}
         </div>
-        <p className="hint">Isso controla o idioma do áudio, não o idioma da interface. As 10 línguas mais faladas do mundo. O Whisper reconhece todas; o Parakeet só as europeias (inglês, espanhol, francês, português e russo), e nas outras o app usa o Whisper sozinho. A precisão varia com o idioma e o áudio.</p>
       </fieldset>
 
-      {route.kind === 'local' && <CaptionDemo />}
       {route.kind === 'local' && <AsrPrecisionOption precision={precision} />}
-      <ul className="set-facts">
-        <li>
-          <b>Vale para o próximo vídeo.</b> Mudar aqui não refaz a legenda de um projeto já aberto; para isso, abra o vídeo de novo.
-        </li>
-        <li>
-          <b>Placa de vídeo (detectada sozinha):</b> <span data-testid="asr-gpu">{describeGpu(c)}</span>
-        </li>
-        <li>
-          <b>Idioma da fala:</b> {route.speechLanguage === 'auto' ? 'detecção automática' : SPEECH_LANGUAGES[route.speechLanguage].label.toLowerCase()}. A qualidade depende do idioma, do modelo e do áudio.
-        </li>
-        <li>
-          <b>Modelos baixados:</b> ficam guardados neste navegador para não baixar de novo. Veja o tamanho ou apague em{' '}
-          <button className="link" onClick={() => openSettings('armazenamento')}>
-            Armazenamento
-          </button>
-          .
-        </li>
-      </ul>
-      <PerfPanel capability={c} />
+      <details className="set-fold" data-testid="asr-diagnostics">
+        <summary>Desempenho e downloads</summary>
+        <p className="hint" data-testid="asr-gpu">{describeGpu(c)}</p>
+        <button className="link" onClick={() => openSettings('armazenamento')}>Gerenciar downloads</button>
+        <PerfPanel capability={c} />
+      </details>
     </div>
   );
 }
@@ -256,12 +227,12 @@ export function AppearanceSection() {
     <div className="stack">
       <div className="set-sub" data-testid="settings-language">
         <p className="set-sub-title">Idioma do app</p>
-        <p className="hint">O app segue o idioma do navegador na primeira visita. A escolha fica guardada neste navegador. Não muda a fala nem as legendas do vídeo.</p>
+        <p className="hint">O idioma do app não altera as legendas.</p>
         <LanguageToggle large />
       </div>
       <div className="set-sub">
         <p className="set-sub-title">Tema</p>
-        <p className="hint">As cores da tela do app. Não muda nada no vídeo que você exporta.</p>
+
         <div className="set-themes">
           <ThemeCard value="dark" current={theme} />
           <ThemeCard value="light" current={theme} />
@@ -269,9 +240,6 @@ export function AppearanceSection() {
       </div>
       <div className="set-sub">
         <p className="set-sub-title">Painéis da mesa de edição</p>
-        <p className="hint">
-          Na mesa, você pode arrastar as bordas entre as ferramentas, a prévia, os detalhes e a linha do tempo para deixar cada parte do tamanho que preferir. O app lembra os tamanhos neste navegador. Se algo ficou pequeno demais ou sumiu, volte ao padrão:
-        </p>
         <div className="set-row">
           <button className="sm" onClick={() => setReset(resetWorkbenchLayout() ? 'yes' : 'failed')} data-testid="layout-reset">
             <RotateCcw size={14} aria-hidden /> Restaurar tamanhos dos painéis
@@ -284,8 +252,8 @@ export function AppearanceSection() {
         </div>
         {reset === 'failed' && <ErrorBox error={new AppError('LAYOUT_NAO_SALVO')} kind="warning" />}
       </div>
-      <div className="set-sub">
-        <p className="set-sub-title">Atalhos de teclado</p>
+      <details className="set-fold">
+        <summary>Atalhos de teclado</summary>
         <p className="hint">Funcionam na mesa de edição quando você não está digitando num campo de texto.</p>
         <table className="set-keys">
           <tbody>
@@ -299,7 +267,7 @@ export function AppearanceSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </details>
     </div>
   );
 }
@@ -369,7 +337,7 @@ export function PrivacySection() {
       <ul className="set-facts" data-testid="privacy-now">
         {([['video', privacy.video], ['audio', privacy.audio], ['text', privacy.text]] as const).map(([id, line]) => (
           <li key={id} data-testid={`privacy-${id}`} data-state={line.state}>
-            {line.text} <small className="hint">({SHARE_BADGE[line.state]})</small>
+            {line.text} <small className="hint">{`(${SHARE_BADGE[line.state]})`}</small>
           </li>
         ))}
         <li>
@@ -378,10 +346,6 @@ export function PrivacySection() {
         </li>
         <li>
           <b>Downloads:</b> na primeira vez o app baixa o modelo de legenda (e, se você ligar, a IA no navegador). Isso é só baixar; nada seu é enviado nessa hora.
-        </li>
-        <li>
-          <b>IA agora:</b> {aiLabel(s)}.{' '}
-          {privacy.text.state === 'sends' ? `Ao fazer um pedido por texto, o seu navegador envia direto para ${privacy.text.destination} o pedido e trechos da fala.` : privacy.text.state === 'blocked' ? 'Falta chave ou autorização: nenhum texto sai deste computador.' : 'Nenhum texto sai deste computador.'}
         </li>
       </ul>
 

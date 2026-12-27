@@ -1,3 +1,4 @@
+import { CTA_EN } from './end-cta';
 import { EMPTY_EDITS } from '../core/edits';
 import { EMPTY_BRIEF } from '../core/brief';
 import type { StyleDNA } from '../core/style';
@@ -35,19 +36,7 @@ const SAMPLE_EN: Record<string, string> = {
   'Anote o progresso': 'Track your progress',
   'Você sabe por que a maioria desiste?': 'Do you know why most people quit?',
   segredo: 'secret',
-  'Siga para mais': 'Follow for more',
-  'Segue pra mais': 'Follow for more',
-  'Continue acompanhando': 'Keep watching',
-  'Clique no link': 'Click the link',
-  'siga para mais': 'follow for more',
-  'Ouça o episódio completo': 'Listen to the full episode',
-  'Salve para não esquecer': 'Save it for later',
-  'Assista até o fim': 'Watch until the end',
-  'Acompanhe as notícias': 'Follow the news',
-  'Segue pro próximo nível': 'Follow for the next level',
-  'Siga para a próxima página': 'Follow for the next page',
-  'Salva e compartilha': 'Save and share',
-  'Descubra mais': 'Discover more',
+  ...CTA_EN,
 };
 
 /** Vídeo de demonstração dos modelos; `lang: 'en'` troca os textos de exemplo para inglês. */

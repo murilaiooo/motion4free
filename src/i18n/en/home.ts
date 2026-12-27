@@ -5,6 +5,23 @@
  * Texto novo sem tradução aparece em português até entrar aqui (veja scripts/i18n-missing.mjs).
  */
 const en: Record<string, string> = {
+  "Edite no navegador.": "Edit in your browser.",
+  "Escolha os arquivos ou arraste para uma das opções abaixo.": "Select your files or drop them onto either option below.",
+  "Junte cenas, corte pausas e ajuste as legendas na linha do tempo.": "Combine footage, trim pauses and edit captions on the timeline.",
+  "Revise os trechos sugeridos e exporte cada corte com legendas.": "Review suggested moments and export each clip with captions.",
+  "Criar clipes": "Create clips",
+  "Prévia animada": "Animated preview",
+  "Modelo anterior": "Previous template",
+  "Próximo modelo": "Next template",
+  "Buscar projeto ou arquivo": "Search projects or files",
+  "Falha ao salvar · Tentar de novo": "Save failed · Retry",
+  "Limpar": "Clear",
+  "Nenhum projeto encontrado.": "No matching projects.",
+  "Alterações não salvas": "Unsaved changes",
+  "· O navegador não gravou as últimas alterações. Se sair agora, você vai perdê-las.": "· Your browser couldn't save your latest changes. Leaving now will discard them.",
+  "Sair sem salvar": "Leave without saving",
+  "Continuar editando": "Keep editing",
+  "Tentar salvar e sair": "Retry save and leave",
   "Voltar ao editor": "Back to the editor",
   "Modelos, cena por cena": "Templates, scene by scene",
   "Abrindo…": "Opening…",

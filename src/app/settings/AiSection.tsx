@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Bot, Check, Cpu, ExternalLink, Eye, EyeOff, KeyRound, ListChecks, Lock, PlugZap, RefreshCw, Search, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { Captions, ChevronRight, Bot, Check, Cpu, ExternalLink, Eye, EyeOff, KeyRound, ListChecks, Lock, PlugZap, RefreshCw, Search, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
 import { AppError, toAppError } from '../../core/errors';
 import { LOCAL_AI_ENABLED } from '../../ai/local-ai';
 import {
@@ -18,7 +18,7 @@ import {
   vaultAvailable,
   vaultState,
 } from '../../ai/credentials/keys';
-import { DEFAULT_AI_POLICY, reserveRequest } from '../../ai/routing';
+import { AI_TASKS, DEFAULT_AI_POLICY, reserveRequest } from '../../ai/routing';
 import { AiRouting } from './AiRouting';
 import { openSettings } from './route';
 import { MIN_PASSWORD } from '../../ai/credentials/vault';
@@ -27,7 +27,7 @@ import { authorizeRequest } from '../../ai/providers/consent';
 import { onCredentialChange } from '../../ai/credentials/keys';
 import { PRICING_LABEL, PROVIDERS, PROVIDER_IDS, keyLooksWrong, priceText, type ModelInfo, type ProviderId } from '../../ai/providers/registry';
 import { ErrorBox } from '../ErrorBox';
-import { LocalModelPicker, activeAiScope, getAiSettings, onAiSettingsChange, setAiSettings, useAiSettings, useWebGpu, type AiMode } from '../AiOptions';
+import { LocalModelPicker, aiLabel, routedSettings, activeAiScope, getAiSettings, onAiSettingsChange, setAiSettings, useAiSettings, useWebGpu, type AiMode } from '../AiOptions';
 import { localeTag } from '../../i18n/locale';
 
 /**
@@ -41,88 +41,62 @@ const CATALOG_TTL_MS = 30 * 60_000;
 type CatalogEntry = { models: ModelInfo[]; at: number; revision: number };
 const catalog = new Map<ProviderId, CatalogEntry>();
 
-const MODES: { id: AiMode; title: string; text: string; tags: string[]; Icon: typeof Bot }[] = [
-  { id: 'regras', title: 'Só regras', text: 'Funciona sem conta, sem internet e sem cobranças. Entende pedidos simples.', tags: ['Sem conta', 'Grátis'], Icon: ListChecks },
-  { id: 'local', title: 'IA no navegador', text: 'Baixa um modelo no computador e entende pedidos mais livres. Precisa de um navegador com acesso à placa de vídeo (Chrome ou Edge atualizados).', tags: ['Local', 'Grátis'], Icon: Cpu },
-  { id: 'provedor', title: 'Usar minha API', text: 'Conecte um serviço de IA para analisar texto. Pode consumir sua cota ou gerar cobranças.', tags: ['Opcional', 'Pode cobrar'], Icon: PlugZap },
+const MODES: { id: AiMode; title: string; text: string; Icon: typeof Bot }[] = [
+  { id: 'regras', title: 'Comandos simples', text: 'Grátis, sem conta. Experimente “legenda amarela” ou “corte as pausas”.', Icon: ListChecks },
+  { id: 'local', title: 'IA neste computador', text: 'Grátis. Baixa um modelo e usa a placa de vídeo para interpretar pedidos.', Icon: Cpu },
+  { id: 'provedor', title: 'IA de outro serviço', text: 'Use sua chave de API. O serviço pode cobrar pelo texto enviado.', Icon: PlugZap },
 ];
-
-/** Exemplo animado da diferença: o mesmo pedido entendido pelas regras e por uma IA. */
-function PromptDemo() {
-  return (
-    <div className="set-demo" aria-label="Exemplo: o pedido “legenda amarela e um clima mais animado” entendido pelas regras e por uma IA">
-      <p className="set-demo-prompt" aria-hidden>
-        “legenda amarela e um clima mais animado”
-      </p>
-      <div className="set-demo-rows" aria-hidden>
-        <div>
-          <span className="set-demo-who">Regras</span>
-          <span className="set-chip ok d1">legenda amarela</span>
-          <span className="set-chip miss d2">clima animado ?</span>
-        </div>
-        <div>
-          <span className="set-demo-who">IA</span>
-          <span className="set-chip ok d1">legenda amarela</span>
-          <span className="set-chip ok d2">mais movimento</span>
-          <span className="set-chip ok d3">cortes rápidos</span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function AiSection({ currentProjectId }: { currentProjectId?: string | null }) {
   const s = useAiSettings();
   const gpu = useWebGpu();
+  const exceptions = AI_TASKS.filter(task => s.taskRoutes?.[task] || s.projectRoutes?.[activeAiScope()]?.[task]);
   return (
-    <div className="stack">
-      <p className="set-lead">
-        Escolha como a IA ajuda na edição. O padrão funciona sem conta. Serviços externos são opcionais e exigem sua autorização.
-      </p>
-      <PromptDemo />
-      <div className="set-modes" role="radiogroup" aria-label="Como o app entende seus pedidos">
-        {MODES.filter((m) => m.id !== 'local' || LOCAL_AI_ENABLED).map(({ id, title, text, tags, Icon }) => {
+    <div className="stack set-assistant">
+      <div className={`set-modes ${s.mode !== 'regras' ? 'compact' : ''}`} role="radiogroup" aria-label="Como o app entende seus pedidos">
+        {MODES.filter(m => m.id !== 'local' || LOCAL_AI_ENABLED).map(({ id, title, text, Icon }) => {
           const off = id === 'local' && !gpu;
           return (
             <label key={id} className={`set-mode ${s.mode === id ? 'on' : ''} ${off ? 'off' : ''}`}>
-              <input type="radio" name="ai-mode" checked={s.mode === id} disabled={off} onChange={() => setAiSettings({ mode: id })} data-testid={id === 'regras' ? 'ai-rules' : id === 'local' ? 'ai-local' : 'ai-key'} />
-              <Icon size={20} aria-hidden />
+              <Icon size={19} aria-hidden />
               <span>
                 <b>{title}</b>
-                <small>{text}</small>
-                <span className="set-tags">
-                  {tags.map((t) => (
-                    <span key={t} className="tag">
-                      {t}
-                    </span>
-                  ))}
-                </span>
-                {off && <small className="hint">Indisponível aqui: este navegador não tem WebGPU (acesso à placa de vídeo). Chrome e Edge atualizados costumam ter.</small>}
+                {(s.mode === 'regras' || off) && <small>{off ? 'Este navegador não oferece acesso à placa de vídeo.' : text}</small>}
               </span>
+              <input type="radio" name="ai-mode" checked={s.mode === id} disabled={off} onChange={() => setAiSettings({ mode: id })} data-testid={id === 'regras' ? 'ai-rules' : id === 'local' ? 'ai-local' : 'ai-key'} />
             </label>
           );
         })}
       </div>
+      {exceptions.length > 0 && <div className="set-exceptions" data-testid="ai-exceptions">
+        <b>Escolhas que têm prioridade sobre o padrão</b>
+        {exceptions.map(task => <div key={task}><span>{PURPOSES.find(item => item.id === task)?.label}</span><strong>{aiLabel(routedSettings(s, task))}</strong></div>)}
+      </div>}
       {s.mode === 'local' && LOCAL_AI_ENABLED && <LocalModelPicker />}
       {s.mode === 'provedor' && <ProviderSetup />}
+      <button className="ghost set-jump" data-testid="go-captions" onClick={() => openSettings('transcricao')}>
+        <Captions size={19} aria-hidden /><span>Configurar idioma e precisão das legendas</span><ChevronRight size={16} aria-hidden />
+      </button>
       <AiRouting projectId={currentProjectId} />
     </div>
   );
 }
 
 type SetupPurpose = TextAiTask | 'audio';
-const PURPOSES: { id: SetupPurpose; label: string; description: string }[] = [
-  { id: 'creative-brief', label: 'Entender meus pedidos', description: 'Interpretar como quero editar.' },
-  { id: 'moment-ranking', label: 'Escolher bons clipes', description: 'Comparar momentos e contexto.' },
-  { id: 'local-revision', label: 'Ajustar minha edição', description: 'Revisar um trecho ou estilo.' },
-  { id: 'audio', label: 'Transcrever áudio', description: 'Transformar fala em texto.' },
+const PURPOSES: { id: SetupPurpose; label: string }[] = [
+  { id: 'creative-brief', label: 'Entender meus pedidos' },
+  { id: 'moment-ranking', label: 'Escolher bons clipes' },
+  { id: 'local-revision', label: 'Ajustar minha edição' },
+  { id: 'audio', label: 'Transcrever áudio' },
 ];
 
 function ProviderSetup() {
   const [purpose, setPurpose] = useState<SetupPurpose>('creative-brief');
   const s = useAiSettings();
   useKeysVersion();
-  const route = purpose === 'audio' ? undefined : s.taskRoutes?.[purpose];
+  const [browsing, setBrowsing] = useState<ProviderId | null>(null);
+  const provider = browsing ?? s.provider;
+  const route = purpose === 'audio' ? undefined : s.projectRoutes?.[activeAiScope()]?.[purpose] ?? s.taskRoutes?.[purpose];
   const routeActive = route?.kind === 'provider'
     ? (getKey(route.provider) && s.consent.includes(route.provider) ? 'Chave aberta e envio de texto autorizado. Cada pedido ainda exigirá confirmação.' : 'Escolhido, mas falta abrir a chave ou autorizar texto.')
     : route?.kind === 'rules' ? 'Esta tarefa usa apenas regras locais.' : route?.kind === 'local' ? 'Esta tarefa usa IA no navegador.' : 'Esta tarefa segue a configuração principal.';
@@ -130,22 +104,22 @@ function ProviderSetup() {
   const vault = vaultState();
   return (
     <div className="stack" data-testid="provider-setup">
-      <div className="set-sub" data-testid="ai-purpose">
+      <div className="set-purpose" data-testid="ai-purpose">
         <p className="set-sub-title">Para que você quer usar IA?</p>
         <div className="set-options" role="radiogroup" aria-label="Finalidade da IA">
-          {PURPOSES.map(({ id, label, description }) => (
+          {PURPOSES.map(({ id, label }) => (
             <label className="set-option" key={id}>
               <input type="radio" name="ai-purpose" checked={purpose === id} onChange={() => setPurpose(id)} data-testid={`ai-purpose-${id}`} />
-              <span><b>{label}</b><small className="hint">{description}</small></span>
+              <span><b>{label}</b></span>
             </label>
           ))}
         </div>
-        {purpose === 'audio' && <p className="hint" role="status" data-testid="audio-incompatible">Modelos de texto não transcrevem áudio. Por enquanto, use a transcrição local. Não enviaremos áudio para serviços de IA sem uma integração compatível e autorização específica. <button className="sm" type="button" onClick={() => openSettings('transcricao')}>Abrir transcrição</button></p>}
-        {purpose !== 'audio' && <p className="hint" role="status" data-testid="ai-purpose-status">Configuração atual: <b>{route?.kind === 'provider' ? `${route.remote.label} (${PROVIDERS[route.provider].name})` : routeActive}</b>. {route?.kind === 'provider' && routeActive}</p>}
+        {purpose === 'audio' && <p className="hint" role="status" data-testid="audio-incompatible">Para criar legendas, escolha onde transcrever o áudio. <button className="sm" type="button" onClick={() => openSettings('transcricao')}>Abrir transcrição</button></p>}
+        {route && <p className="hint" role="status" data-testid="ai-purpose-status">Configuração atual: <b>{route?.kind === 'provider' ? `${route.remote.label} (${PROVIDERS[route.provider].name})` : routeActive}</b>. {route?.kind === 'provider' && routeActive}</p>}
       </div>
       {purpose !== 'audio' && <div className="m4f-callout">
         <ShieldCheck size={16} aria-hidden />
-        <span>Use sua própria chave. O app não recebe nem guarda sua chave em servidor. Cada envio de texto exige autorização e pode consumir sua cota.</span>
+        <span>O app não recebe nem guarda sua chave em servidor. Cada envio de texto exige confirmação e pode gerar cobrança.</span>
       </div>}
       {legacy && <LegacyGemini />}
       {vault === 'trancado' && (
@@ -158,16 +132,26 @@ function ProviderSetup() {
         </div>
       )}
       {purpose !== 'audio' && <div>
-        <p className="set-sub-title">Escolha o serviço</p>
+        <div className="set-row">
+          <p className="set-sub-title">Escolha o serviço</p>
+          {s.remote && s.provider && provider !== s.provider && (
+            <button type="button" className="sm ghost" onClick={() => setBrowsing(null)} data-testid="current-provider">
+              {`Voltar ao padrão · ${PROVIDERS[s.provider].name}`}
+            </button>
+          )}
+        </div>
         <div className="set-providers" role="radiogroup" aria-label="Serviço de IA">
           {PROVIDER_IDS.map((id) => {
             const p = PROVIDERS[id];
             const ready = !!getKey(id);
             return (
-              <label key={id} className={`set-provider ${s.provider === id ? 'on' : ''}`} data-testid={`provider-${id}`}>
-                <input type="radio" name="ai-provider" checked={s.provider === id} onChange={() => setAiSettings({ provider: id, remote: s.provider === id ? s.remote : null })} />
+              <label key={id} className={`set-provider ${provider === id ? 'on' : ''}`} data-testid={`provider-${id}`}>
+                <input type="radio" name="ai-provider" checked={provider === id} onChange={() => {
+                  setBrowsing(id);
+                  if (!s.remote) setAiSettings({ provider: id });
+                }} />
                 <b>{p.name}</b>
-                <small>{p.short}</small>
+
                 <span className="set-tags">
                   <span className={`tag ${p.hasFree ? 'free' : 'paid'}`}>{p.costTag}</span>
                   {ready && (
@@ -180,9 +164,9 @@ function ProviderSetup() {
             );
           })}
         </div>
-        <p className="hint">Veja os preços e limites oficiais de cada serviço antes de fazer testes. A disponibilidade depende da sua conta.</p>
+
       </div>}
-      {purpose !== 'audio' && s.provider && <ProviderPanel key={`${s.provider}-${purpose}`} id={s.provider} task={purpose} />}
+      {purpose !== 'audio' && provider && <ProviderPanel key={`${provider}-${purpose}`} id={provider} task={purpose} />}
     </div>
   );
 }
@@ -281,7 +265,7 @@ function ProviderPanel({ id, task }: { id: ProviderId; task: TextAiTask }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'todos' | 'gratis' | 'sugeridos'>(() =>
     catalog.get(id)?.models.some((m) => m.recommended) ? 'sugeridos' : 'todos');
-  const [limit, setLimit] = useState(8);
+  const [limit, setLimit] = useState(4);
   const [confirmPaid, setConfirmPaid] = useState<string | null>(null);
   const [confirmTest, setConfirmTest] = useState<string | null>(null);
   const [cardTest, setCardTest] = useState<{ id: string; kind: 'busy' | 'ok' | 'error'; error?: AppError; elapsedMs?: number; at?: number } | null>(null);
@@ -312,7 +296,7 @@ function ProviderPanel({ id, task }: { id: ProviderId; task: TextAiTask }) {
       // Não abrir o seletor em "Sugeridos" vazio quando a conta só tem modelos sem recomendação.
       setFilter(list.some((m) => m.recommended) ? 'sugeridos' : 'todos');
       if (chosen && !list.some((m) => m.id === chosen.id)) {
-        setAiSettings({ remote: null });
+        if (s.provider === id) setAiSettings({ remote: null });
         setTest({ kind: 'idle' });
         setError(new AppError('PROVEDOR_MODELO_SUMIU', chosen.id));
       }
@@ -338,7 +322,7 @@ function ProviderPanel({ id, task }: { id: ProviderId; task: TextAiTask }) {
       setLoaded(null);
       setTest({ kind: 'idle' });
       setConfirmPaid(null);
-      setAiSettings({ remote: null });
+      if (s.provider === id) setAiSettings({ remote: null });
     }
     setSessionKey(id, k);
     const connectedRevision = credentialRevision(id);
@@ -403,32 +387,7 @@ function ProviderPanel({ id, task }: { id: ProviderId; task: TextAiTask }) {
   return (
     <div className="stack set-provider-panel" data-testid={`provider-panel-${id}`}>
       <div className="set-sub">
-        <p className="set-sub-title">Conecte sua conta do {p.name}</p>
-        <details className="set-details" open={!key}>
-          <summary>Como criar a chave</summary>
-          <ol className="set-steps">
-            {p.steps.map((step) => <li key={step}>{step}</li>)}
-          </ol>
-        </details>
-        <p>
-          <a className="btn sm" href={p.keyUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink size={14} aria-hidden /> Abrir a página de chaves do {p.name}
-          </a>
-        </p>
-        <p className={`m4f-callout ${p.hasFree ? '' : 'warn'}`}>
-          <Sparkles size={16} aria-hidden />
-          <span>
-            <b>Custo:</b> {p.billing}{' '}
-            <a href={p.pricingUrl} target="_blank" rel="noopener noreferrer">
-              Ver preços no site oficial
-            </a>
-            .
-          </span>
-        </p>
-      </div>
-
-      <div className="set-sub">
-        <p className="set-sub-title">Sua chave</p>
+        <p className="set-sub-title">{`Sua chave · ${p.name}`}</p>
         {key ? (
           <div className="set-row" data-testid="key-open">
             <span className="tag ok">
@@ -442,14 +401,14 @@ function ProviderPanel({ id, task }: { id: ProviderId; task: TextAiTask }) {
               catalog.delete(id);
               setLoaded(null);
               setTest({ kind: 'idle' });
-              setAiSettings({ remote: null });
+              if (s.provider === id) setAiSettings({ remote: null });
               void forgetKey(id).catch((err) => setError(toAppError(err, 'COFRE_INDISPONIVEL')));
             }} data-testid="key-forget">
               <Trash2 size={14} aria-hidden /> Esquecer esta chave
             </button>
           </div>
         ) : (
-          <p className="hint">Por segurança, a chave fica só na memória desta aba: ao fechar ou recarregar, ela some. Para não colar toda vez, marque “Lembrar neste navegador” depois de conectar.</p>
+          <p className="hint">A chave vale até fechar ou recarregar a aba. Você pode guardá-la com senha depois.</p>
         )}
         <form className="set-row" onSubmit={(e) => void connect(e)}>
           <input
@@ -475,108 +434,40 @@ function ProviderPanel({ id, task }: { id: ProviderId; task: TextAiTask }) {
         {error && <ErrorBox error={error} kind="error" onDismiss={() => setError(null)} />}
       </div>
 
-      {key && models && (
-        <div className="set-sub" data-testid="model-list">
-          <p className="set-sub-title">Escolha e teste um modelo</p>
-          <p className="hint">Para: <b>{PURPOSES.find(item => item.id === task)?.label}</b>. Catálogo consultado em {loaded && new Date(loaded.at).toLocaleString(localeTag())}. Teste e depois clique em “Usar nesta tarefa” para aplicar só a essa função. O botão “Usar este” altera a configuração principal, mesmo sem teste. Preços e compatibilidade dependem do serviço e da sua conta.</p>
-          <label className="set-check">
-            <input type="checkbox" checked={consent} onChange={(event) => setAiSettings({ consent: event.target.checked ? [...s.consent.filter(c => c !== id), id] : s.consent.filter(c => c !== id) })} data-testid="consent-quick" />
-            <span>Autorizo pedidos de teste contendo <b>apenas texto fictício</b> ao {p.name}. Cada envio ainda precisa da minha confirmação. Não autoriza áudio ou vídeo.</span>
-          </label>
-          <div className="set-row">
-            <label className="set-search">
-              <Search size={14} aria-hidden />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Procurar modelo" aria-label="Procurar modelo" />
-            </label>
-            <div className="chips" role="group" aria-label="Filtrar modelos">
-              {(['sugeridos', 'gratis', 'todos'] as const).map((f) => (
-                <button key={f} className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                  {f === 'sugeridos' ? 'Sugeridos' : f === 'gratis' ? 'Preço zero informado' : `Todos (${models.length})`}
-                </button>
-              ))}
-            </div>
-          </div>
-          {shown.length === 0 ? (
-            <p className="hint">Nenhum modelo neste filtro. Tente “Todos”.</p>
-          ) : (
-            <ul className="set-models">
-              {shown.slice(0, limit).map((m) => {
-                const inUse = chosen?.id === m.id;
-                const price = priceText(m);
-                return (
-                  <li key={m.id} className={inUse ? 'on' : ''}>
-                    <div className="set-model-main">
-                      <b>{m.label}</b>
-                      <span className="set-tags">
-                        {m.recommended && <span className="tag">Opção inicial, não testada</span>}
-                        <span className={`tag ${m.pricing === 'pago' ? 'paid' : m.pricing === 'gratis' ? 'free' : ''}`}>{PRICING_LABEL[m.pricing]}</span>
-                      </span>
-                      <small className="hint">{price ? `${price}.` : 'Preço exato não informado pela API; confira antes de usar.'}</small>
-                      <details className="set-details">
-                        <summary>Detalhes do modelo</summary>
-                        <small className="hint">ID: {m.id}. {m.context && `Contexto anunciado: até ${thousand(m.context * 0.75)} palavras estimadas.`} O teste de texto não certifica qualidade criativa nem preço.</small>
-                      </details>
-                    </div>
-                    {inUse ? (
-                      <span className="tag ok">
-                        <Check size={12} aria-hidden /> Em uso
-                      </span>
-                    ) : confirmPaid === m.id ? (
-                      <div className="set-confirm">
-                        <small>Este modelo pode gerar cobrança na sua conta do {p.name}. Cada pedido costuma usar poucos milhares de tokens.</small>
-                        <button className="sm primary" onClick={() => use(m)}>
-                          Usar mesmo assim
-                        </button>
-                        <button className="sm ghost" onClick={() => setConfirmPaid(null)}>
-                          Cancelar
-                        </button>
-                      </div>
-                    ) : (
-                      <button className="sm" onClick={() => (m.pricing === 'gratis' ? use(m) : setConfirmPaid(m.id))} data-testid={`use-model-${m.id}`}>
-                        Usar este
-                      </button>
-                    )}
-                    <div className="set-model-test" data-testid={`model-inline-test-${m.id}`}>
-                      {confirmTest === m.id ? (
-                        <div className="set-confirm">
-                          <small>Este teste pode consumir créditos ou gerar cobrança. Confirma uma chamada curta com texto fictício para {p.name}?</small>
-                          <button className="sm primary" onClick={() => runCardTest(m)}>Confirmar teste</button>
-                          <button className="sm ghost" onClick={() => setConfirmTest(null)}>Cancelar</button>
-                        </div>
-                      ) : (
-                        <button className="sm primary" type="button" disabled={!consent || cardTest?.kind === 'busy'} onClick={() => m.pricing === 'gratis' ? runCardTest(m) : setConfirmTest(m.id)} data-testid={`test-model-${m.id}`}>
-                          {cardTest?.id === m.id && cardTest.kind === 'busy' ? 'Testando…' : 'Testar este modelo'}
-                        </button>
-                      )}
-                      {cardTest?.id === m.id && cardTest.kind === 'ok' && <>
-                        <small className="hint" role="status">Microteste de texto concluído em {cardTest.elapsedMs === undefined ? '?' : `${(cardTest.elapsedMs / 1000).toFixed(1).replace('.', ',')} s`} ({cardTest.at ? new Date(cardTest.at).toLocaleTimeString(localeTag()) : 'agora'}). Não comprova qualidade em vídeos reais.</small>
-                        <button type="button" className="sm primary" onClick={() => selectForTask(m)} data-testid={`task-use-model-${m.id}`}>Usar nesta tarefa</button>
-                      </>}
-                      {activeForTask === m.id && <small className="hint" role="status" data-testid={`task-active-${m.id}`}>Escolhido para {PURPOSES.find(item => item.id === task)?.label}. {key && consent ? 'Chave e autorização abertas nesta aba.' : 'Precisa de chave e autorização válidas.'}</small>}
-                      {cardTest?.id === m.id && cardTest.kind === 'error' && cardTest.error && <ErrorBox error={cardTest.error} kind="warning" />}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {shown.length > limit && (
-            <button className="sm ghost" onClick={() => setLimit((n) => n + 60)}>
-              Mostrar mais ({shown.length - limit})
-            </button>
-          )}
-        </div>
-      )}
+      <div className="set-sub set-key-info">
 
+        <details className="set-details">
+          <summary>Como criar a chave</summary>
+          <ol className="set-steps">
+            {p.steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+        </details>
+        <p>
+          <a className="btn sm" href={p.keyUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink size={14} aria-hidden /> Abrir a página de chaves do {p.name}
+          </a>
+        </p>
+        <p className={`m4f-callout ${p.hasFree ? '' : 'warn'}`}>
+          <Sparkles size={16} aria-hidden />
+          <span>
+            <b>Custo:</b> {p.billing}{' '}
+            <a href={p.pricingUrl} target="_blank" rel="noopener noreferrer">
+              Ver preços no site oficial
+            </a>
+            .
+          </span>
+        </p>
+      </div>
+
+      {key && (models || chosen) && (
+        <label className="set-check set-text-permission">
+          <input type="checkbox" checked={consent} onChange={(event) => setAiSettings({ consent: event.target.checked ? [...s.consent.filter(c => c !== id), id] : s.consent.filter(c => c !== id) })} data-testid={chosen ? 'consent-check' : 'consent-quick'} />
+          <span><b>Permitir pedidos de texto</b><small>Testes usam texto fictício. Na edição, o pedido pode incluir trechos da fala. Você revisa e confirma cada envio. Áudio e vídeo ficam de fora.</small></span>
+        </label>
+      )}
       {chosen && (
         <div className="set-sub" data-testid="consent-box">
-          <p className="set-sub-title">5. Autorize o envio de texto</p>
-          <label className="set-check">
-            <input type="checkbox" checked={consent} onChange={(e) => setAiSettings({ consent: e.target.checked ? [...s.consent.filter((c) => c !== id), id] : s.consent.filter((c) => c !== id) })} data-testid="consent-check" />
-            <span>
-              Permito preparar pedidos para o <b>{p.name}</b>. Antes de cada envio, vou conferir e autorizar o conteúdo completo, incluindo instruções e trechos da fala. <b>Nunca o vídeo, o áudio ou arquivos.</b>
-            </span>
-          </label>
+          <p className="set-sub-title">{chosen.label} · {p.name}</p>
           <details className="set-details">
             <summary>Ver um exemplo do que é enviado</summary>
             <pre className="set-sample">{`Instruções do app: "Você traduz o pedido de edição em ajustes. Responda só em JSON…"
@@ -614,7 +505,7 @@ Trecho da fala: "hoje eu vou te mostrar três jeitos de…"`}</pre>
             >
               {test.kind === 'busy' ? <span className="spinner" aria-hidden /> : <PlugZap size={14} aria-hidden />} Testar resposta do modelo
             </button>
-            <small className="hint">Faz um pedido bem pequeno. Pode gastar uma fração mínima da sua cota ou do seu crédito.</small>
+            <small className="hint">O teste pode consumir sua cota ou seu crédito.</small>
           </div>
           {test.kind === 'ok' && (
             <p className="m4f-callout ok" role="status">
@@ -626,12 +517,102 @@ Trecho da fala: "hoje eu vou te mostrar três jeitos de…"`}</pre>
             <p className={`m4f-callout ${test.kind === 'ok' ? 'ok' : ''}`} role="status" data-testid="ai-ready">
               {test.kind === 'ok' ? <Check size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}
               <span>
-                <b>{test.kind === 'ok' ? 'Resposta confirmada.' : 'Modelo selecionado, ainda não testado.'}</b> Os próximos pedidos usam <b>{chosen.label}</b>. {test.kind === 'ok' ? 'O modelo respondeu ao teste de texto.' : 'Estar no catálogo não garante acesso, saldo ou compatibilidade. Para confirmar, clique em “Testar resposta do modelo”.'} Se falhar, o app informa o erro e usa regras, sem trocar para outro modelo pago.
+                <b>{test.kind === 'ok' ? 'Resposta confirmada.' : 'Modelo selecionado, ainda não testado.'}</b> As tarefas com modelo próprio mantêm a escolha atual.
               </span>
             </p>
           )}
         </div>
       )}
+      {key && models && (
+        <div className="set-sub" data-testid="model-list">
+          <p className="set-sub-title">Escolha e teste um modelo</p>
+          <p className="hint">Use como padrão para a edição ou teste primeiro para aplicar só à tarefa escolhida.</p>
+          <div className="set-row">
+            <label className="set-search">
+              <Search size={14} aria-hidden />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Procurar modelo" aria-label="Procurar modelo" />
+            </label>
+            <div className="chips" role="group" aria-label="Filtrar modelos">
+              {(['sugeridos', 'gratis', 'todos'] as const).map((f) => (
+                <button key={f} className="chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                  {f === 'sugeridos' ? 'Sugeridos' : f === 'gratis' ? 'Preço zero informado' : `Todos (${models.length})`}
+                </button>
+              ))}
+            </div>
+          </div>
+          {shown.length === 0 ? (
+            <p className="hint">Nenhum modelo neste filtro. Tente “Todos”.</p>
+          ) : (
+            <ul className="set-models">
+              {shown.slice(0, limit).map((m) => {
+                const inUse = chosen?.id === m.id;
+                const price = priceText(m);
+                return (
+                  <li key={m.id} className={inUse ? 'on' : ''}>
+                    <div className="set-model-main">
+                      <b>{m.label}</b>
+                      <span className="set-tags">
+                        {m.recommended && <span className="tag">Opção inicial, não testada</span>}
+                        <span className={`tag ${m.pricing === 'pago' ? 'paid' : m.pricing === 'gratis' ? 'free' : ''}`}>{PRICING_LABEL[m.pricing]}</span>
+                      </span>
+                      <small className="hint">{price ? `${price}.` : 'Preço exato não informado pela API; confira antes de usar.'}</small>
+                      <details className="set-details">
+                        <summary>Detalhes do modelo</summary>
+                        <small className="hint">ID: {m.id}. {m.context && `Contexto anunciado: até ${thousand(m.context * 0.75)} palavras estimadas.`} O teste de texto não certifica qualidade criativa nem preço.</small>
+                      </details>
+                    </div>
+                    {inUse ? (
+                      <span className="tag ok">
+                        <Check size={12} aria-hidden /> Padrão
+                      </span>
+                    ) : confirmPaid === m.id ? (
+                      <div className="set-confirm">
+                        <small>Este modelo pode gerar cobrança na sua conta do {p.name}. Cada pedido costuma usar poucos milhares de tokens.</small>
+                        <button className="sm primary" onClick={() => use(m)}>
+                          Usar mesmo assim
+                        </button>
+                        <button className="sm ghost" onClick={() => setConfirmPaid(null)}>
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <button className="sm" onClick={() => (m.pricing === 'gratis' ? use(m) : setConfirmPaid(m.id))} data-testid={`use-model-${m.id}`}>
+                        Usar como padrão
+                      </button>
+                    )}
+                    <div className="set-model-test" data-testid={`model-inline-test-${m.id}`}>
+                      {confirmTest === m.id ? (
+                        <div className="set-confirm">
+                          <small>Este teste pode consumir créditos ou gerar cobrança. Confirma uma chamada curta com texto fictício para {p.name}?</small>
+                          <button className="sm primary" onClick={() => runCardTest(m)}>Confirmar teste</button>
+                          <button className="sm ghost" onClick={() => setConfirmTest(null)}>Cancelar</button>
+                        </div>
+                      ) : (
+                        <button className="sm primary" type="button" disabled={!consent || cardTest?.kind === 'busy'} onClick={() => m.pricing === 'gratis' ? runCardTest(m) : setConfirmTest(m.id)} data-testid={`test-model-${m.id}`}>
+                          {cardTest?.id === m.id && cardTest.kind === 'busy' ? 'Testando…' : 'Testar este modelo'}
+                        </button>
+                      )}
+                      {cardTest?.id === m.id && cardTest.kind === 'ok' && <>
+                        <small className="hint" role="status">Microteste de texto concluído em {cardTest.elapsedMs === undefined ? '?' : `${(cardTest.elapsedMs / 1000).toFixed(1).replace('.', ',')} s`} ({cardTest.at ? new Date(cardTest.at).toLocaleTimeString(localeTag()) : 'agora'}). Não comprova qualidade em vídeos reais.</small>
+                        <button type="button" className="sm primary" onClick={() => selectForTask(m)} data-testid={`task-use-model-${m.id}`}>Usar nesta tarefa</button>
+                      </>}
+                      {activeForTask === m.id && <small className="hint" role="status" data-testid={`task-active-${m.id}`}>Escolhido para {PURPOSES.find(item => item.id === task)?.label}. {key && consent ? 'Chave e autorização abertas nesta aba.' : 'Precisa de chave e autorização válidas.'}</small>}
+                      {cardTest?.id === m.id && cardTest.kind === 'error' && cardTest.error && <ErrorBox error={cardTest.error} kind="warning" />}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {shown.length > limit && (
+            <button className="sm ghost" onClick={() => setLimit((n) => n + 8)}>
+              Mostrar mais ({shown.length - limit})
+            </button>
+          )}
+        </div>
+      )}
+
+
     </div>
   );
 }

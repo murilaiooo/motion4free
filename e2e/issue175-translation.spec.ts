@@ -93,6 +93,8 @@ test('real OPUS model translates English captions into Portuguese (#175)', async
   await expect(translated).toBeChecked();
   const cues = await captions();
   await info.attach('synthetic-translations', { body: JSON.stringify(cues), contentType: 'application/json' });
+  expect(modelRequests.every(url => url.includes('/9d2ba69ac80c8e8453c3d9a1e2323a0e7b8ca3cd/'))).toBe(true);
+  expect(modelRequests.some(url => url.endsWith('/tokenizer_config.json'))).toBe(true);
   expect(modelRequests.some((url) => url.includes('/9d2ba69ac80c8e8453c3d9a1e2323a0e7b8ca3cd/onnx/'))).toBe(true);
   expect(cues).toEqual(['Isso é bizarro.', 'Como você está hoje?']);
   const download = page.waitForEvent('download');

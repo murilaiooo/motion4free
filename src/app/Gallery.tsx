@@ -15,11 +15,11 @@ import { drawFrame } from '../render/frame';
  */
 
 /** Fundo sintético: parede com luz de janela, pessoa (cabeça e ombros) no centro. */
-export function paintBackdrop(w: number, h: number): HTMLCanvasElement {
+export function paintBackdrop(w: number, h: number, readback = false): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const g = c.getContext('2d')!;
+  const g = c.getContext('2d', { willReadFrequently: readback })!;
   const wall = g.createLinearGradient(0, 0, 0, h);
   wall.addColorStop(0, '#7d8a93');
   wall.addColorStop(0.6, '#56626b');
@@ -64,10 +64,10 @@ export function paintBackdrop(w: number, h: number): HTMLCanvasElement {
 }
 
 /** Desenha um quadro do plano de demonstração no estilo pedido. */
-export function renderShot(canvas: HTMLCanvasElement, styleId: string, t: number, backdrop: HTMLCanvasElement): void {
+export function renderShot(canvas: HTMLCanvasElement, styleId: string, t: number, backdrop: HTMLCanvasElement, readback = false): void {
   const style = presetById(styleId)!;
   const plan = galleryPlan(style, getLocale());
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: readback })!;
   const s = canvas.width / plan.output.width;
   ctx.setTransform(s, 0, 0, s, 0, 0);
   drawFrame(ctx, plan, t, backdrop);
@@ -89,11 +89,13 @@ export function Gallery() {
     let alive = true;
     void Promise.all(TEMPLATES.map((tp) => ensureFonts(tp.style))).then(() => {
       if (!alive) return;
-      backdrop.current = paintBackdrop(1080, 1920);
+      // A galeria relê o fundo e os quadros para gerar PNGs. Mantenha a mesma estratégia
+      // de rasterização entre leituras, sem mudar as prévias animadas nem o exportador.
+      backdrop.current = paintBackdrop(1080, 1920, true);
       for (const { style } of TEMPLATES) {
         for (const shot of GALLERY_SHOTS) {
           const c = refs.current.get(`${style.id}-${shot.id}`);
-          if (c) renderShot(c, style.id, shot.t, backdrop.current);
+          if (c) renderShot(c, style.id, shot.t, backdrop.current, true);
         }
       }
       window.m4fGallery = {
@@ -101,7 +103,7 @@ export function Gallery() {
           const c = document.createElement('canvas');
           c.width = width;
           c.height = Math.round((width * 16) / 9);
-          renderShot(c, styleId, t, backdrop.current!);
+          renderShot(c, styleId, t, backdrop.current!, true);
           return c.toDataURL('image/png');
         },
         styles: () => TEMPLATES.map((tp) => tp.id),
@@ -132,7 +134,7 @@ export function Gallery() {
             const c = document.createElement('canvas');
             c.width = tw * 2;
             c.height = th * 2;
-            renderShot(c, styleId, shot.t, backdrop.current!);
+            renderShot(c, styleId, shot.t, backdrop.current!, true);
             g.drawImage(c, i * (tw + gap), 0, tw, th);
           });
           return out.toDataURL('image/png');
