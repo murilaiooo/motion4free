@@ -6,7 +6,7 @@ import { parakeetWordsToChunks, type ParakeetWord } from '../analysis/parakeet-w
 import { ASR_CANDIDATES, PARAKEET_FILES, parakeetFiles, whisperOptions, type AsrCandidateId, type SpeechLanguage } from '../core/asr-models';
 import { maxNewTokens } from '../core/asr-watchdog';
 import { AppError, describeError, httpErrorFromUrl, networkErrorFromUrl, toAppError } from '../core/errors';
-import { HF_PREFIX, mirrorCdnUrl } from '../core/mirror';
+import { HF_PREFIX, mirrorWasmPaths } from '../core/mirror';
 import type { FromWorker, ToWorker } from './protocol';
 
 const SAMPLE_RATE = 16000;
@@ -44,10 +44,7 @@ interface Source {
 const onnxWasm = env.backends.onnx.wasm as { wasmPaths?: unknown } | undefined;
 const directWasm = onnxWasm?.wasmPaths;
 const origin = self.location.origin;
-const mirroredWasm =
-  directWasm && typeof directWasm === 'object'
-    ? Object.fromEntries(Object.entries(directWasm as Record<string, string>).map(([k, v]) => [k, mirrorCdnUrl(v, origin)]))
-    : directWasm;
+const mirroredWasm = mirrorWasmPaths(directWasm, origin);
 const SOURCES: Source[] = [
   ...(import.meta.env.DEV ? [] : [{ name: 'site', remoteHost: `${origin}${HF_PREFIX}`, wasmPaths: mirroredWasm }]),
   { name: 'direto', remoteHost: 'https://huggingface.co/', wasmPaths: directWasm },

@@ -1,5 +1,6 @@
 ## 0.48.0 | Revisão de legendas antes da exportação
 
+- A tradução tenta carregar o motor e o modelo pelo próprio site antes de recorrer aos servidores externos.
 - Confira o texto direto do rascunho. Busque palavras ou frases inteiras, veja a substituição e corrija uma ou várias legendas. Desfazer reverte o lote. A revisão inclui todas as marcações no tempo da edição.
 - A quebra mantém termos como “da ciência” juntos quando há espaço. A legenda termina no salto de imagem ou na troca de arquivo. Correções de falas inteiras sobrevivem à mudança de estilo, inclusive em cópias com textos diferentes.
 - O editor identifica os modelos de transcrição usados. A análise sem rosto preserva o enquadramento anterior.

@@ -57,3 +57,11 @@ export function llmModelRecord(origin: string | null, key: LlmKey = DEFAULT_LLM)
 export function mirrorCdnUrl(url: string, origin: string): string {
   return url.replace('https://cdn.jsdelivr.net/', `${origin}${CDN_PREFIX}`);
 }
+
+/** O runtime ONNX e os pesos usam o mesmo caminho de rede no primeiro carregamento. */
+export function mirrorWasmPaths(paths: unknown, origin: string): unknown {
+  if (typeof paths === 'string') return mirrorCdnUrl(paths, origin);
+  if (!paths || typeof paths !== 'object') return paths;
+  return Object.fromEntries(Object.entries(paths).map(([key, url]) =>
+    [key, typeof url === 'string' ? mirrorCdnUrl(url, origin) : url]));
+}

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { AutoModelForSeq2SeqLM, AutoTokenizer, Tensor, env, type PreTrainedModel, type PreTrainedTokenizer } from '@huggingface/transformers';
 import { LANGUAGES, isLanguageCode, type LanguageCode } from '../core/languages';
-import { HF_PREFIX } from '../core/mirror';
+import { HF_PREFIX, mirrorWasmPaths } from '../core/mirror';
 import { checkTranslation, describeTranslationProblem, type TranslationProblem } from '../editorial/translation-check';
 import { availableLanguageTokens, marianInputIds, type MarianTokenizerLike } from './marian';
 import { m2mInputIds, m2mLanguageId, type M2MTokenizerLike } from './m2m';
@@ -9,6 +9,9 @@ import { TRANSLATION_MODELS, translationEngine, type TranslationEngine, type Tra
 
 const send = (message: TranslationFromWorker) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(message);
 env.allowLocalModels = false;
+const wasm = env.backends.onnx.wasm as { wasmPaths?: unknown } | undefined;
+const directPaths = wasm?.wasmPaths;
+const sitePaths = mirrorWasmPaths(directPaths, self.location.origin);
 
 interface Loaded { tokenizer: PreTrainedTokenizer; model: PreTrainedModel }
 
@@ -18,7 +21,7 @@ async function loadModel(engine: TranslationEngine): Promise<Loaded> {
   // Este worker carrega só um modelo. Fixar o caminho também cobre essa primeira consulta.
   env.remotePathTemplate = `{model}/resolve/${revision}/`;
   const hosts = [
-    ...(self.location.hostname === 'localhost' ? [] : [`${self.location.origin}${HF_PREFIX}`]),
+    ...(import.meta.env.DEV ? [] : [`${self.location.origin}${HF_PREFIX}`]),
     'https://huggingface.co/',
   ];
   // progresso do download somando todos os arquivos do modelo
@@ -35,6 +38,7 @@ async function loadModel(engine: TranslationEngine): Promise<Loaded> {
   for (const host of hosts) {
     try {
       env.remoteHost = host;
+      if (wasm) wasm.wasmPaths = host.startsWith(self.location.origin + '/') ? sitePaths : directPaths;
       const opts = { revision, progress_callback };
       const tokenizer = await AutoTokenizer.from_pretrained(repo, opts);
       const model = await AutoModelForSeq2SeqLM.from_pretrained(repo, { ...opts, device: 'wasm', dtype: 'q8' });
