@@ -82,9 +82,10 @@ export function Transcript({ words, captions, segments, time, playing, onSeek, o
     });
   }
 
-  function navigate(step: number) {
+  function navigate(step: number, fromPreview = false) {
     if (!results.length) return;
-    const next = ((results[cursor] ? cursor + step : step < 0 ? -1 : step - 1) + results.length) % results.length;
+    const current = results[cursor] ? cursor : fromPreview ? 0 : step > 0 ? -1 : 0;
+    const next = (current + step + results.length) % results.length;
     setCursor(next);
     const hit = results[next]!;
     locate(hit.id, hit.start);
@@ -115,13 +116,16 @@ export function Transcript({ words, captions, segments, time, playing, onSeek, o
           }} />
         {query.trim() && (!match ? <span role="status" className="hint">Nenhuma legenda encontrada</span> : <>
           <div className="pager">
-            <button className="sm icon ghost" aria-label="Resultado anterior" onClick={() => navigate(-1)}><ChevronLeft size={16} /></button>
+            <button className="sm icon ghost" aria-label="Resultado anterior" onClick={() => navigate(-1, true)}><ChevronLeft size={16} /></button>
             <button className="sm ghost" onClick={() => locate(match.id, match.start)}>{fmt(match.start)}</button>
             <span role="status">{results.indexOf(match) + 1} / {results.length}</span>
-            <button className="sm icon ghost" aria-label="Próximo resultado" onClick={() => navigate(cursor < 0 && results.length > 1 ? 2 : 1)}><ChevronRight size={16} /></button>
+            <button className="sm icon ghost" aria-label="Próximo resultado" onClick={() => navigate(1, true)}><ChevronRight size={16} /></button>
           </div>
           <input placeholder="Substituir por" aria-label="Substituir por" maxLength={120} value={replacement} onChange={e => setReplacement(e.target.value)} />
-          <p className="hint" translate="no">{match.text}{replacement.trim() && <> → <strong>{match.after}</strong></>}</p>
+          <div className="hint caption-comparison" translate="no">
+            <span>{match.text}</span>
+            {replacement.trim() && <strong>→ {match.after}</strong>}
+          </div>
           <div className="caption-actions">
             <button className="sm" disabled={disabled || !replacement.trim() || !changes.has(match.id)}
               onClick={() => onChange(new Map([[match.id, match.after]]))}>Só nesta legenda</button>

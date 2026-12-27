@@ -85,3 +85,9 @@ it('uma junção entre arquivos sempre inicia outra legenda', () => {
   const segments = [{ srcStart: 0, srcEnd: 0.2 }, { srcStart: 0.2, srcEnd: 0.4 }];
   expect(buildCaptions([w('a','um',0,0.2), w('b','dois',0.2,0.4)], segments, undefined, clips)).toHaveLength(2);
 });
+
+it('mantém a preposição junto do substantivo sem violar os limites da legenda', () => {
+  const words = 'O objetivo principal da ciência é entender'.split(' ').map((text, i) => w(String(i), text, i * 0.2, (i + 1) * 0.2));
+  const caps = buildCaptions(words, [{ srcStart: 0, srcEnd: 2 }], { maxChars: 24, maxWords: 4, maxDurationSec: 1.8 });
+  expect(caps.map(c => c.text)).toEqual(['O objetivo principal', 'da ciência é entender']);
+});

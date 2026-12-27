@@ -1,7 +1,7 @@
 ## 0.48.0 | Revisão de legendas antes da exportação
 
 - Confira o texto direto do rascunho. Busque palavras ou frases inteiras, veja a substituição e corrija uma ou várias legendas. Desfazer reverte o lote. A revisão inclui todas as marcações no tempo da edição.
-- A legenda termina no salto de imagem ou na troca de arquivo. Correções de falas inteiras sobrevivem à mudança de estilo, inclusive em cópias com textos diferentes.
+- A quebra mantém termos como “da ciência” juntos quando há espaço. A legenda termina no salto de imagem ou na troca de arquivo. Correções de falas inteiras sobrevivem à mudança de estilo, inclusive em cópias com textos diferentes.
 - O editor identifica os modelos de transcrição usados. A análise sem rosto preserva o enquadramento anterior.
 - Os cartões de clipe mostram o motivo da revisão. A busca reaproveita comparações de frases e distâncias entre candidatos.
 

@@ -583,3 +583,5 @@
 .caption-search input { width: 100%; min-width: 0; }
 .caption-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .examples.flagged-words { max-height: 12rem; overflow: auto; }
+.caption-comparison { display: grid; gap: 4px; }
+.caption-comparison strong { color: var(--text-1); }

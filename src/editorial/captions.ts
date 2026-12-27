@@ -9,6 +9,9 @@ export interface CaptionOptions {
   maxWords: number;
 }
 
+// Evita encerrar o quadro em "da" quando "da ciência" cabe no próximo.
+const PREFIX = /^(?:o|a|os|as|em|de|do|da|dos|das|no|na|nos|nas|para|pra|com|pelo|pela|esse|essa|este|esta|the|of|to|an|with|for|in|on)$/iu;
+
 export const DEFAULT_CAPTIONS: CaptionOptions = { maxChars: 22, maxDurationSec: 1.6, maxWords: 8 };
 
 /** Cada estilo tem seu tamanho de legenda (Pop: 3 palavras; Documental: frases maiores). */
@@ -111,7 +114,17 @@ export function buildCaptions(words: Word[], segments: Segment[], opts: CaptionO
     const tooLong = !orphanSaved && (len > opts.maxChars || count >= opts.maxWords);
     const tooSlow = group.length > 0 && w.end - group[0]!.start > opts.maxDurationSec;
     const gap = group.length > 0 && w.start - group[group.length - 1]!.end > 0.6;
-    if (group.length > 0 && (tooLong || tooSlow || gap)) flush();
+    if (group.length > 0 && (tooLong || tooSlow || gap)) {
+      const tail = group.at(-1)!;
+      const pairFits = !gap && group.length >= 3 && opts.maxWords >= 2 &&
+        w.end - tail.start <= opts.maxDurationSec &&
+        visualLength(tail.text.trim() + ' ' + w.text.trim()) <= opts.maxChars;
+      if (pairFits && PREFIX.test(tail.text.trim())) {
+        group.pop();
+        flush();
+        group.push(tail);
+      } else flush();
+    }
     group.push(w);
     if (SENTENCE_END.test(w.text.trim())) flush();
   }
