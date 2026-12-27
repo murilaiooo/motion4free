@@ -10,12 +10,12 @@ import { closeSettings, openSettings, useSettingsRoute, type SettingsSection } f
 import './settings.css';
 
 const NAV: { id: SettingsSection; title: string; sub: string; Icon: typeof Info }[] = [
-  { id: 'ia', title: 'IA e provedores', sub: 'Como o app entende seus pedidos, chaves e modelos', Icon: Sparkles },
-  { id: 'transcricao', title: 'Transcrição', sub: 'Precisão da legenda e modelos locais', Icon: Captions },
+  { id: 'ia', title: 'Assistente de edição', sub: 'Como o app interpreta pedidos e sugere cortes.', Icon: Sparkles },
+  { id: 'transcricao', title: 'Fala e legendas', sub: 'Estas escolhas valem para o próximo vídeo.', Icon: Captions },
   { id: 'armazenamento', title: 'Armazenamento', sub: 'Projetos, downloads e espaço usado', Icon: HardDrive },
   { id: 'editor', title: 'Editor e aparência', sub: 'Idioma, tema, painéis e atalhos', Icon: SlidersHorizontal },
-  { id: 'privacidade', title: 'Privacidade e segurança', sub: 'O que sai do computador, chaves e autorizações', Icon: ShieldCheck },
-  { id: 'sobre', title: 'Sobre e diagnóstico', sub: 'Versão, recursos do navegador e erros', Icon: Info },
+  { id: 'privacidade', title: 'Privacidade', sub: 'O que sai do computador, chaves e autorizações', Icon: ShieldCheck },
+  { id: 'sobre', title: 'Sobre', sub: 'Versão, recursos do navegador e erros', Icon: Info },
 ];
 
 interface Props {
@@ -47,16 +47,16 @@ function SettingsScreen({ precision, storage, currentProjectId, onProjectDeleted
     <Dialog title="Configurações" onClose={closeSettings} className="settings" testId="settings-screen">
       <div className="set-layout">
         <nav className="set-nav" aria-label="Seções das configurações">
-          {NAV.map(({ id, title, sub, Icon }) => (
+          {NAV.map(({ id, title, Icon }) => (
             <button key={id} className={`set-nav-item ${id === section ? 'on' : ''}`} aria-current={id === section ? 'page' : undefined} onClick={() => openSettings(id)} data-testid={`settings-nav-${id}`}>
               <Icon size={18} aria-hidden />
               <span>
                 <b>{title}</b>
-                <small>{sub}</small>
               </span>
               <ChevronRight size={15} aria-hidden className="set-nav-arrow" />
             </button>
           ))}
+          <button className="primary set-done" onClick={closeSettings} data-testid="settings-done">{'Concluir'}</button>
         </nav>
         <section className="set-body" ref={body} aria-label={current.title} data-testid={`settings-section-${section}`}>
           <header className="set-head">

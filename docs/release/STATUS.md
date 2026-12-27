@@ -1,5 +1,17 @@
 # Estado do Motion4Free
 
+**26/12/2026 · Candidata 0.47.0 · Inclui 0.46.0 · Sem publicação**
+
+O Assistente de edição controla os pedidos de texto e a escolha de clipes. Fala e legendas controla a transcrição. As autorizações continuam independentes.
+
+- TypeScript, 2.045 testes unitários, build de produção, auditoria de licenças e verificação de arquivos passaram no Linux.
+- Chromium 158 passou em 36 cenários antes dos últimos ajustes de texto. Depois, 13 cenários passaram no build de produção, incluindo o novo teste em inglês. A verificação incluiu troca de chave, escolha por tarefa, revogação de permissão, erros de API, legendas e exportação de MP4. Provedores simulados, sem chaves reais. Verificamos as seis seções em 375 e 1.280 pixels de largura.
+- Para reproduzir a bateria com a nova verificação em inglês, execute npm run fixture e npm run e2e -- preferences.spec.ts configuracoes.spec.ts ai-routing-simple.spec.ts issue126-model-picker.spec.ts issue163-openrouter.spec.ts issue73-consent.spec.ts issue170-perf.spec.ts byok-identity.spec.ts v034.spec.ts v031-final.spec.ts legenda-precisa.spec.ts pedido-ia.spec.ts.
+- Para o aceite no Brave, abra um projeto, mude o idioma da fala e confirme que o assistente não mudou. Com uma chave própria, teste um modelo, aplique só a clipes, confira o destino em Privacidade e revogue o acesso. Confirme que o app não faz outro envio. Testes com serviços reais podem consumir cota.
+- O aceite com vídeos reais descrito abaixo continua pendente. Esta revisão não altera os algoritmos de transcrição ou de seleção dos cortes.
+
+## Histórico
+
 **26/12/2026 · Candidata 0.46.0 · Base 7349c40 · Sem publicação**
 
 O editor mantém a sessão aberta quando a gravação falha. A biblioteca permite procurar por nome ou arquivo. O retorno ao criador de clipes independe da aba de ajuda selecionada na página inicial.

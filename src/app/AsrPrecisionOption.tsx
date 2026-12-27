@@ -17,9 +17,12 @@ const LABELS: Record<AsrMode, string> = {
 export function AsrPrecisionOption({ precision, disabled }: { precision: AsrPrecision; disabled?: boolean }) {
   return (
     <>
-      <AsrModelMenu precision={precision} disabled={disabled} />
-      <AsrCrossCheckOption precision={precision} disabled={disabled} />
       {precision.model === 'auto' && <AsrModeOption precision={precision} disabled={disabled} />}
+      <details className="set-fold" data-testid="asr-more" open={precision.model !== 'auto' || precision.check || undefined}>
+        <summary>Modelo e conferência dupla</summary>
+        <AsrModelMenu precision={precision} disabled={disabled} />
+        <AsrCrossCheckOption precision={precision} disabled={disabled} />
+      </details>
     </>
   );
 }

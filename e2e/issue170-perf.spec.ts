@@ -6,6 +6,7 @@ test('performance panel lists stored measurements, copies the report and deletes
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   await settings(page, 'transcricao');
+  await page.getByTestId('asr-diagnostics').locator('summary').click();
   await expect(page.getByTestId('perf-empty')).toBeVisible();
   await page.evaluate(() => {
     localStorage.setItem('m4f.perf.v1', JSON.stringify([
@@ -16,6 +17,7 @@ test('performance panel lists stored measurements, copies the report and deletes
   });
   await page.reload();
   await settings(page, 'transcricao');
+  await page.getByTestId('asr-diagnostics').locator('summary').click();
   const list = page.getByTestId('perf-list');
   await expect(list.locator('li')).toHaveCount(2);
   await expect(list.locator('[data-perf-kind="asr"]')).toContainText('4×');

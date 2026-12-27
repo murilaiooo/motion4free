@@ -71,6 +71,12 @@ test('issue #126: escolher finalidade, testar modelo gratuito, excluir transcri√
   expect(posts).toBe(1);
   await page.getByTestId('ai-purpose-audio').check();
   await expect(page.getByTestId('model-list')).toHaveCount(0);
+  await page.getByTestId('settings-nav-privacidade').click();
+  const text = page.getByTestId('privacy-text');
+  await expect(text).toHaveAttribute('data-state', 'sends');
+  await expect(text).toContainText('OpenRouter');
+  await page.getByTestId('revoke-openrouter').click();
+  await expect(text).toHaveAttribute('data-state', 'blocked');
   expect(posts).toBe(1);
 });
 

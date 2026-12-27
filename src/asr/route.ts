@@ -77,5 +77,5 @@ export function asrRouteLabel(r: AsrRoute): string {
     const m = ASR_APIS[r.provider]!.models.find((x) => x.id === r.model);
     return `${m?.label ?? r.model} por API (${PROVIDERS[r.provider].name}) · envia o áudio`;
   }
-  return 'Whisper neste computador · o áudio não sai daqui';
+  return 'Transcrição local · o áudio fica neste computador';
 }

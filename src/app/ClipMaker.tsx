@@ -405,7 +405,7 @@ export function ClipMaker({
             </select>
           </div>
           <div className="clips-ai">
-            <AiStatusLine onReady={() => void askAi()} />
+            <AiStatusLine task="moment-ranking" onReady={() => void askAi()} />
             <ClipAiPicker disabled={working} />
             <button className="sm" onClick={() => void askAi()} disabled={working} data-testid="clips-ask-ai">
                 <Sparkles size={15} aria-hidden /> Reanalisar toda a transcrição

@@ -1,3 +1,10 @@
+## 0.47.0 | Configuração de edição e legendas
+
+- O Assistente de edição separa os comandos simples, a IA no computador e o uso de uma chave externa. As exceções por tarefa aparecem junto da escolha principal.
+- Consultar outro serviço preserva o modelo padrão. O teste do modelo selecionado aparece antes do catálogo. Uma única autorização de texto cobre testes e pedidos, com confirmação individual antes de enviar.
+- Fala e legendas reúne idioma, precisão e serviço. Quem transcreve por API pode abrir a chave na própria tela, sem ativar o assistente nem autorizar o envio de áudio.
+- Privacidade considera o modelo de cada tarefa, inclusive as escolhas do projeto atual. O criador de clipes mostra a IA escolhida para comparar momentos.
+
 ## 0.46.0 — Biblioteca e recuperação da edição
 
 - A tela inicial dá acesso direto a Meus projetos. A busca aceita o nome do projeto ou do arquivo original, com ou sem acentos.
