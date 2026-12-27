@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Captions, FileText, Music, C
 import { AppError, toAppError } from '../core/errors';
 import type { EditPlan, Segment, TimeRange } from '../core/types';
 import { PRESETS } from '../core/presets';
-import { adjustCut, applyBrief, applyHook, applyRange, applyReferencePalette, applyStyle, editCaptionText, listCuts, restoreCut, type EditContext } from '../editorial/ops';
+import { adjustCut, applyBrief, applyHook, applyRange, applyReferencePalette, applyStyle, editCaptionTexts, listCuts, restoreCut, type EditContext } from '../editorial/ops';
 import type { RangeRequest } from '../editorial/range-interpret';
 import { stylesOf } from '../editorial/ranges';
 import { addVersion, removeVersion, type PlanVersion } from '../core/versions';
@@ -658,13 +658,13 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
       const latest = latestFaceContext.current;
       if (latest.session.media !== session.media) return;
       const tracks = { ...latest.session.faceTracks };
-      for (const id of ids) delete tracks[id];
       Object.assign(tracks, result.tracks);
       if (result.withoutFaces.length) setFaceError(new AppError('ROSTOS_AUSENTES', result.withoutFaces.join(', ')));
+      if (!Object.keys(result.tracks).length) return;
       const current = latest.history.present;
       const nextHistory = commitEdit(latest.history, { ...current, clips: current.clips.map((clip) => {
-        if (!ids.has(clip.id)) return clip;
-        return { ...clip, framing: { ...(clip.framing ?? current.framing), mode: result.tracks[clip.id] ? 'smart' as const : 'fill' as const } };
+        if (!result.tracks[clip.id]) return clip;
+        return { ...clip, framing: { ...(clip.framing ?? current.framing), mode: 'smart' as const } };
       }) });
       latest.onFaceTracks(tracks);
       latest.onHistory(nextHistory);
@@ -901,6 +901,16 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
             </section>
           </div>
           <div role="tabpanel" id="panel-legendas" aria-labelledby="tab-legendas" hidden={tab !== 'legendas'} className="stack">
+            <details className="fold" open>
+              <summary>Texto falado</summary>
+              {asrModel && (
+                <p className="asr-model" data-testid="asr-model">
+                  <Captions size={14} aria-hidden /> Transcrição <span className="muted">{asrModel}</span>
+                </p>
+              )}
+              <Transcript words={ctx.words} captions={plan.captions} segments={plan.segments} time={time} playing={playing} onSeek={seek} onChange={(changes) => apply((p) => editCaptionTexts(p, changes))} disabled={off} />
+              <SemanticCuePanel plan={plan} words={ctx.words} time={time} disabled={off} onAdd={word => apply(p => addSemanticWord(p,word))} onRemove={id => apply(p => removeSemanticWord(p,id))} onReanchor={(id,word)=>apply(p=>reanchorSemanticWord(p,id,word))} onOffset={(id,frames)=>apply(p=>offsetSemanticWord(p,id,frames))} onEffect={(id,effect)=>apply(p=>setSemanticWordEffect(p,id,effect))} onSeek={seek} onSuggest={() => { const picked = suggestSemanticWords(plan, ctx.words, keywordScore); if (picked.length) apply(p => picked.reduce((acc, w) => addSemanticWord(acc, w), p)); return picked.length; }} />
+            </details>
             <section className="stack" data-testid="subtitle-language-panel">
               <h3 className="section-title">Idioma da legenda</h3>
               {plan.subtitleTranslation ? (
@@ -940,16 +950,6 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
             <details className="fold" open>
               <summary>Estilo das legendas</summary>
               <CaptionStylePanel plan={plan} onApply={apply} disabled={off} />
-            </details>
-            <details className="fold" open>
-              <summary>Texto falado</summary>
-              {asrModel && (
-                <p className="asr-model" data-testid="asr-model">
-                  <Captions size={14} aria-hidden /> Legenda escrita neste computador, sem enviar o áudio. <span className="muted">Modelo: {asrModel}.</span>
-                </p>
-              )}
-              <SemanticCuePanel plan={plan} words={ctx.words} time={time} disabled={off} onAdd={word => apply(p => addSemanticWord(p,word))} onRemove={id => apply(p => removeSemanticWord(p,id))} onReanchor={(id,word)=>apply(p=>reanchorSemanticWord(p,id,word))} onOffset={(id,frames)=>apply(p=>offsetSemanticWord(p,id,frames))} onEffect={(id,effect)=>apply(p=>setSemanticWordEffect(p,id,effect))} onSeek={seek} onSuggest={() => { const picked = suggestSemanticWords(plan, ctx.words, keywordScore); if (picked.length) apply(p => picked.reduce((acc, w) => addSemanticWord(acc, w), p)); return picked.length; }} />
-              <Transcript words={ctx.words} captions={plan.captions} segments={plan.segments} time={time} playing={playing} onSeek={seek} onEdit={(id, text) => apply((p) => editCaptionText(p, id, text))} disabled={off} />
             </details>
             <details className="fold" open>
               <summary>Legenda em arquivo</summary>
@@ -1147,7 +1147,11 @@ export function Editor({ session, history, onHistory, onFaceTracks, versions, on
       </main>
 
       <aside className="inspector" ref={inspectorRef} aria-label="Detalhes">
-        {reviewOpen && <DraftReview editorial={evaluateDraft(plan, ctx)} onCustomize={() => setReviewOpen(false)} onExport={() => void onExport()} onRevise={openDirection} disabled={disabled || off} />}
+        {reviewOpen && <DraftReview onCaptions={() => {
+          setReviewOpen(false);
+          pickTab('legendas');
+          requestAnimationFrame(() => document.querySelector<HTMLElement>('#caption-search')?.focus());
+        }} editorial={evaluateDraft(plan, ctx)} onCustomize={() => setReviewOpen(false)} onExport={() => void onExport()} onRevise={openDirection} disabled={disabled || off} />}
         {reviewOpen && <StoryboardReview plan={plan} onSeek={seek} onApply={id => apply(p => applyCreativeFinding(p, id))} disabled={disabled || off} />}
         {!reviewOpen && plan.brief.production && <button className="sm" onClick={openDirection} disabled={off}>Direção criativa</button>}
         <div hidden={reviewOpen}>

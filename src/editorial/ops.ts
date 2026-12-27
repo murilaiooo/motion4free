@@ -62,13 +62,9 @@ export function segmentsFromCuts(cuts: TimeRange[], durationSec: number): Segmen
   return segments;
 }
 
-/** Legendas pelas palavras, no tamanho do estilo; texto corrigido volta quando o grupo de palavras é o mesmo. */
+/** Legendas pelas palavras, no tamanho do estilo; preserva cada correção cuja fala continua inteira. */
 function rebuildCaptions(plan: EditPlan, ctx: EditContext, segments: Segment[], style: StyleDNA): Caption[] {
-  const edited = new Map(plan.captions.map((c) => [c.wordIds.join('|'), c.text]));
-  return buildCaptions(ctx.words, segments, captionOptionsFor(style)).map((c) => {
-    const text = edited.get(c.wordIds.join('|'));
-    return text === undefined ? c : { ...c, text };
-  });
+  return buildCaptions(ctx.words, segments, captionOptionsFor(style), plan.clips, plan.captions);
 }
 
 /**
@@ -222,14 +218,28 @@ export function restoreCut(plan: EditPlan, ctx: EditContext, index: number): Edi
 
 /** Corrige o texto de uma legenda. Vazio é M4F-501; acima de 120 caracteres, M4F-502. */
 export function editCaptionText(plan: EditPlan, captionId: string, text: string): EditPlan {
-  const clean = text.replace(/\s+/g, ' ').trim();
-  if (!clean) throw new AppError('LEGENDA_VAZIA');
-  if (clean.length > MAX_CAPTION_CHARS) throw new AppError('LEGENDA_LONGA', `${clean.length} caracteres`);
-  const target = plan.captions.find((c) => c.id === captionId);
-  if (!target || target.text === clean) return plan;
-  assertCaptionEditable(plan, captionId);
-  const correction = plan.subtitleTranslation?.active === 'translated' ? { text: clean, manuallyEdited: true } : { text: clean };
-  const update = (captions: Caption[]) => captions.map((c) => c.id === captionId ? { ...c, ...correction } : c);
+  return editCaptionTexts(plan, new Map([[captionId, text]]));
+}
+
+/** Valida o lote inteiro antes de atualizar a faixa ativa em uma única edição. */
+export function editCaptionTexts(plan: EditPlan, changes: ReadonlyMap<string, string>): EditPlan {
+  const edits = new Map<string, string>();
+  for (const caption of plan.captions) {
+    const text = changes.get(caption.id);
+    if (text === undefined) continue;
+    const clean = text.replace(/\s+/g, ' ').trim();
+    if (!clean) throw new AppError('LEGENDA_VAZIA');
+    if (clean.length > MAX_CAPTION_CHARS) throw new AppError('LEGENDA_LONGA', `${clean.length} caracteres`);
+    if (clean === caption.text) continue;
+    assertCaptionEditable(plan, caption.id);
+    edits.set(caption.id, clean);
+  }
+  if (!edits.size) return plan;
+  const manual = plan.subtitleTranslation?.active === 'translated' ? { manuallyEdited: true } : {};
+  const update = (captions: Caption[]) => captions.map((c) => {
+    const text = edits.get(c.id);
+    return text ? { ...c, text, ...manual } : c;
+  });
   const translation = plan.subtitleTranslation;
   return {
     ...plan,

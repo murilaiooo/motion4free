@@ -74,7 +74,7 @@ export function FramingPanel({ plan, multi, onChange, disabled, hasFaceTracks = 
       </div>
       {onTrackFaces && <div className="stack">
         <p className="set-sub-title">Seguir o rosto</p>
-        <p className="hint">Útil quando o vídeo é deitado e sai em pé (ou o contrário): o quadro acompanha o rosto em vez de cortar no meio. Tudo é feito neste computador; na primeira vez baixa um detector pequeno (cerca de 1 MB). Segue o rosto mais próximo da câmera; não sabe quem está falando. Se não gostar, os controles abaixo mandam mais que o rosto.</p>
+        <p className="hint">O quadro acompanha um rosto, mesmo quando outra pessoa fala. A análise é local e baixa o detector no primeiro uso.</p>
         <div className="notice-row">
           <button type="button" className="sm" disabled={disabled} onClick={() => onTrackFaces(target)} data-testid="framing-track-faces">Seguir o rosto {target ? 'neste clipe' : 'em todos os clipes'}</button>
           {faceProgress !== null && <><span role="status">Analisando: {Math.round(faceProgress * 100)}%</span><button type="button" className="sm ghost" onClick={onCancelFaces}>Cancelar análise</button></>}

@@ -177,7 +177,7 @@ O limite local não substitui os limites da conta de API. Não há fallback para
 ## Análise local de rostos (#54)
 
 - M4F-111: detector/runtime/decodificação indisponível. Preserva enquadramento; escolher manual ou tentar novamente.
-- M4F-112: nenhum rosto confiável em um ou mais clipes; enquadramento central, ajustável manualmente.
+- M4F-112: nenhum rosto confiável em um ou mais clipes. O ajuste anterior permanece.
 - M4F-113: análise cancelada; nenhuma alteração parcial de enquadramento aplicada.
 - M4F-114: mais de 12.000 amostras ou duração inválida; analisar menos clipes ou usar manual.
 | M4F-809 | O dataset precisa de direitos e anotações válidos, com origem, pessoas e conteúdo separados entre os conjuntos. | Faltam direitos/anotações, IDs/tempos são inválidos ou origem/pessoa/hash cruza conjuntos. Nenhum dado privado é repetido no erro. |
@@ -194,7 +194,7 @@ O limite local não substitui os limites da conta de API. Não há fallback para
 | Código | Mensagem | O que costuma significar |
 |---|---|---|
 | M4F-111 | Não consegui analisar os rostos neste navegador. O enquadramento anterior foi mantido; você pode mover o vídeo manualmente ou tentar de novo. | detector/runtime/decodificação indisponível. Preserva enquadramento; escolher manual ou tentar novamente. |
-| M4F-112 | Não encontrei um rosto confiável em alguns clipes. Esses clipes usam enquadramento central, ajustável manualmente. | nenhum rosto confiável em um ou mais clipes; enquadramento central, ajustável manualmente. |
+| M4F-112 | Não encontrei um rosto confiável em alguns clipes. Mantive o enquadramento anterior nesses clipes. | nenhum rosto confiável em um ou mais clipes. O ajuste anterior permanece. |
 | M4F-113 | Análise de rostos cancelada. A edição e o enquadramento anterior foram preservados. | análise cancelada; nenhuma alteração parcial de enquadramento aplicada. |
 | M4F-114 | Há quadros demais para esta análise de rostos. Escolha um clipe menor ou use o enquadramento manual. | mais de 12.000 amostras ou duração inválida; analisar menos clipes ou usar manual. |
 | M4F-529 | O pedido foi cancelado ou a edição/seleção mudou enquanto ele era preparado. Preservei o estado atual; envie um novo pedido para continuar. | pedido cancelado ou plano/seleção mudou. Nenhum resultado atrasado é aplicado; enviar novo pedido ao estado atual. |

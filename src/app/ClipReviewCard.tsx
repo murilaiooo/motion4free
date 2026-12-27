@@ -83,11 +83,12 @@ export function ClipReviewCard({
             aria-label={`Título do clipe ${index + 1}`} />
           <div className="clip-meta-row">
             <span className="clip-time tnum"><Clock3 size={13} aria-hidden /> {clock(moment.start)}–{clock(moment.end)}</span>
-            {review.length > 0 && <span className="clip-needs-review" title={review.join(' · ')}>Conferir contexto</span>}
+            {review.length > 0 && <button type="button" className="sm clip-needs-review" title={review.join(' · ')} aria-expanded={expanded}
+              aria-controls={`clip-inspector-${it.uid}`} onClick={onExpand}>Conferir contexto</button>}
             {moment.userBounds && <span className="clip-edited">Corte ajustado</span>}
           </div>
           <p className="clip-description" data-testid="clip-summary">
-            {moment.reasons[0] ? `${moment.reasons[0]}. ` : ''}{moment.text || 'Sem fala reconhecida neste trecho.'}
+            {review[0] ? `${review[0]} ` : moment.reasons[0] ? `${moment.reasons[0]}. ` : ''}{moment.text || 'Sem fala reconhecida neste trecho.'}
           </p>
         </div>
       </div>

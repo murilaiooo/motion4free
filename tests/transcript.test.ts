@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Caption, Word } from '../src/core/types';
-import { activeToken, buildTranscript, pageOfCaption, paginate } from '../src/editorial/transcript';
+import { activeToken, buildTranscript, findCaptions, flaggedWords, pageOfCaption, paginate } from '../src/editorial/transcript';
 
 const words: Word[] = [
   { id: 'w1', text: 'Três', start: 0.1, end: 0.5 },
@@ -77,4 +77,18 @@ describe('transcrição em parágrafo', () => {
     expect(pageOfCaption(pages, 'c2')).toBe(1);
     expect(pageOfCaption(pages, 'nada')).toBe(-1);
   });
+});
+
+it('busca termos inteiros sem interpretar símbolos ou códigos de substituição', () => {
+  const result = findCaptions([{ ...captions[0]!, text: 'C++ e c++.' }], 'C++', '$&');
+  expect(result[0]!.after).toBe('$& e $&.');
+  expect(findCaptions(captions, 'DICA', 'opção').map(r => r.after)).toEqual(['Primeira opção.']);
+});
+
+it('sinaliza cada cópia ainda incorreta no tempo final, inclusive após a 24ª', () => {
+  const copies = Array.from({ length: 26 }, (_, i) => ({ ...captions[0]!, id: String(i), wordStarts: [i, i + 0.5] }));
+  copies[0]!.text = 'Duas dicas';
+  const review = flaggedWords([{ ...words[0]!, needsReview: true }], copies);
+  expect(review).toHaveLength(25);
+  expect(review.at(-1)?.start).toBe(25);
 });

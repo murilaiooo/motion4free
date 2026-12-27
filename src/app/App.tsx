@@ -866,7 +866,7 @@ function EditorApp() {
         silences: placeRanges(nextPlan.clips, allSilences),
       });
       setHistory(nextHistory);
-      if (opened.asrModel) setAsrModel(opened.asrModel);
+      setAsrModel(opened.asrModel ?? null);
       setCopy('pending');
       if (fs && projectId) {
         const id = projectId;

@@ -7,10 +7,14 @@ import { cohesion, hookCached, leadingFillers, plain, scoreSpan } from './clip-s
 
 // Frases curtas podem não ter vocabulário suficiente para comparar. Nesses casos
 // cohesion devolve 0,5, e não tratamos falta de evidência como quebra de assunto.
+const adjacentScores = new WeakMap<TranscriptIndex, number[]>();
 function disconnectedSentences(index: TranscriptIndex, start: number, end: number): boolean {
+  // Janelas sobrepostas compartilham os pares do mesmo índice de transcrição.
+  let scores = adjacentScores.get(index);
+  if (!scores) adjacentScores.set(index, scores = []);
   let consecutive = 0;
   for (let i = start + 1; i <= end; i++) {
-    const overlap = cohesion(index.sentences[i - 1]!.text, index.sentences[i]!.text);
+    const overlap = scores[i] ??= cohesion(index.sentences[i - 1]!.text, index.sentences[i]!.text);
     consecutive = overlap === 0 ? consecutive + 1 : 0;
     if (consecutive >= 2) return true;
   }
@@ -137,17 +141,26 @@ export function rankContextualMoments(input: readonly Moment[], count: number, d
     for (const t of x) if (y.has(t)) shared++;
     return shared / Math.min(x.size, y.size) > 0.7;
   };
-  const noOverlap = (candidate: Moment) => selected.every(other => {
+  const compatible = (candidate: Moment, other: Moment) => {
     const overlap = Math.max(0, Math.min(candidate.end, other.end) - Math.max(candidate.start, other.start));
     return overlap / Math.max(0.001, Math.min(candidate.end - candidate.start, other.end - other.start)) <= 0.5 && !(dedupe && sameContent(candidate, other));
-  });
+  };
+  // Depois de cada escolha, apenas o último clipe pode alterar a distância mínima
+  // ou excluir um candidato que ainda estava disponível.
+  const nearest = new Float64Array(sorted.length).fill(Infinity);
   for (let i = 0; i < Math.min(limit, 20); i++) {
     let choice: Moment | null = null;
     let value = -Infinity;
-    for (const candidate of sorted) {
-      if (selected.includes(candidate) || !noOverlap(candidate)) continue;
-      const distance = selected.length ? Math.min(...selected.map(s => Math.abs(midpoint(s) - midpoint(candidate)))) : 0;
-      const novelty = selected.length ? 14 * distance / temporalSpan : 0;
+    const last = selected.at(-1);
+    for (let j = 0; j < sorted.length; j++) {
+      const candidate = sorted[j]!;
+      if (nearest[j] === -1) continue;
+      if (last && (last === candidate || !compatible(candidate, last))) {
+        nearest[j] = -1;
+        continue;
+      }
+      if (last) nearest[j] = Math.min(nearest[j]!, Math.abs(midpoint(last) - positions[j]!));
+      const novelty = last ? 14 * nearest[j]! / temporalSpan : 0;
       const score = candidate.score - (candidate.sourceEvidence?.review.length ?? 0) * 120 + novelty;
       if (score > value) { choice = candidate; value = score; }
     }
@@ -156,7 +169,7 @@ export function rankContextualMoments(input: readonly Moment[], count: number, d
   }
   for (const candidate of sorted) {
     if (selected.length >= limit) break;
-    if (!selected.includes(candidate) && noOverlap(candidate)) selected.push(candidate);
+    if (!selected.includes(candidate) && selected.every(other => compatible(candidate, other))) selected.push(candidate);
   }
   return selected.map((moment, i) => ({ ...moment, rank: i + 1 }));
 }

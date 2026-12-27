@@ -204,21 +204,20 @@ function shiftScene(s: SceneInstance, d: number): SceneInstance {
 }
 const shiftCaption = (c: Caption, d: number): Caption => ({ ...c, start: c.start + d, end: c.end + d, wordStarts: c.wordStarts.map((w) => w + d) });
 
-/** Legendas pelas palavras fora das travas; texto corrigido volta quando o grupo de palavras é o mesmo. */
+/** Legendas pelas palavras fora das travas; preserva cada correção cuja fala continua inteira. */
 function freeCaptions(plan: EditPlan, words: Word[], lockedWordIds: Set<string>, lockedIds: Set<string>): Caption[] {
-  const edited = new Map(plan.captions.map((c) => [c.wordIds.join('|'), c.text]));
   const built = buildCaptions(
     words.filter((w) => !lockedWordIds.has(w.id)),
     plan.segments,
     captionOptionsFor(plan.style),
+    plan.clips, plan.captions,
   );
   let k = 0;
   return built.map((c) => {
     let id: string;
     do id = `c${++k}`;
     while (lockedIds.has(id));
-    const text = edited.get(c.wordIds.join('|'));
-    return { ...c, id, text: text ?? c.text };
+    return { ...c, id };
   });
 }
 

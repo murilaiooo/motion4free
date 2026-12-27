@@ -17,7 +17,7 @@ const en: Record<string, string> = {
   "Nenhum dos vídeos escolhidos pôde ser lido.": "None of the chosen videos could be read.",
   "Não foi possível ler o áudio do vídeo.": "Could not read the video's audio.",
   "Não consegui analisar os rostos neste navegador. O enquadramento anterior foi mantido; você pode mover o vídeo manualmente ou tentar de novo.": "I couldn't analyze faces in this browser. The previous framing was kept; you can move the video manually or try again.",
-  "Não encontrei um rosto confiável em alguns clipes. Esses clipes usam enquadramento central, ajustável manualmente.": "I didn't find a reliable face in some clips. Those clips use centered framing, adjustable manually.",
+  "Não encontrei um rosto confiável em alguns clipes. Mantive o enquadramento anterior nesses clipes.": "I didn't find a reliable face in some clips. I kept the previous framing for those clips.",
   "Análise de rostos cancelada. A edição e o enquadramento anterior foram preservados.": "Face analysis canceled. The edit and the previous framing were kept.",
   "Há quadros demais para esta análise de rostos. Escolha um clipe menor ou use o enquadramento manual.": "There are too many frames for this face analysis. Choose a shorter clip or use manual framing.",
   "O vídeo não tem som: ele fica sem legendas e sem cortes de pausas. Dá para escolher estilo e gerar o vídeo final.": "The video has no sound: it has no captions and no pause cuts. You can choose a style and create the final video.",
