@@ -3,7 +3,19 @@ import { findSoundMoments } from './sound-moments';
 import { CLIP_LENGTHS, LEAD_SEC, TAIL_SEC, MAX_MOMENTS, clock, type Moment, type MomentOptions } from './highlights';
 import { buildTranscriptIndex, sentenceBounds, type TranscriptIndex } from './clip-context';
 import { CONTEXT_LABELS, contextFlags } from './context-policy';
-import { hookCached, leadingFillers, plain, scoreSpan } from './clip-score';
+import { cohesion, hookCached, leadingFillers, plain, scoreSpan } from './clip-score';
+
+// Frases curtas podem não ter vocabulário suficiente para comparar. Nesses casos
+// cohesion devolve 0,5, e não tratamos falta de evidência como quebra de assunto.
+function disconnectedSentences(index: TranscriptIndex, start: number, end: number): boolean {
+  let consecutive = 0;
+  for (let i = start + 1; i <= end; i++) {
+    const overlap = cohesion(index.sentences[i - 1]!.text, index.sentences[i]!.text);
+    consecutive = overlap === 0 ? consecutive + 1 : 0;
+    if (consecutive >= 2) return true;
+  }
+  return false;
+}
 
 export function groundedMoment(index: TranscriptIndex, first: number, last: number, opts: MomentOptions, source: 'local-context' | 'ai-context' = 'local-context', titleBounds?: [number, number], manual = false, lazyTitle = false): Moment | null {
   const limit = manual ? { min: 5, max: 180, ideal: 45 } : CLIP_LENGTHS[opts.length];
@@ -26,9 +38,11 @@ export function groundedMoment(index: TranscriptIndex, first: number, last: numb
   // Nota profissional (gancho, emoção, conclusão, energia, ritmo, fechamento, autonomia, assunto): clip-score.ts.
   const rated = scoreSpan(words, { limit, energy: opts.energy, energyStep: opts.energyStep });
   // A pontuação só delimita frases. Coesão lexical baixa é um sinal para revisão, não uma conclusão semântica.
-  const sentences = index.sentenceAt[bounds.last]! - index.sentenceAt[firstWord]! + 1;
-  const topicWarning = sentences >= 3 && rated.parts.assunto < 0.2
-    ? 'O começo e o fim têm poucas palavras em comum. Confira se o assunto mudou.' : null;
+  const firstSentence = index.sentenceAt[firstWord]!;
+  const lastSentence = index.sentenceAt[bounds.last]!;
+  const topicWarning = lastSentence - firstSentence >= 2 &&
+    (rated.parts.assunto < 0.2 || disconnectedSentences(index, firstSentence, lastSentence))
+    ? 'Há frases com pouco vocabulário em comum. Confira se o assunto mudou.' : null;
   const review = topicWarning ? [...bounds.flags, topicWarning] : bounds.flags;
   const score = Math.round(Math.max(0, Math.min(100, rated.score + (source === 'ai-context' ? 3 : 0) - bounds.flags.length * 10)) * 10) / 10;
   // Busca local: o título só é calculado para os escolhidos no fim (withTitle), não para os milhares de candidatos.

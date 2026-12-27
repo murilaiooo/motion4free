@@ -6,7 +6,7 @@
  */
 const en: Record<string, string> = {
   "possível mudança de assunto": "possible topic change",
-  "O começo e o fim têm poucas palavras em comum. Confira se o assunto mudou.": "The start and end share few keywords. Check for a topic change.",
+  "Há frases com pouco vocabulário em comum. Confira se o assunto mudou.": "Some sentences share few keywords. Check for a topic change.",
   "Abrindo o vídeo": "Opening the video",
   "duração {0} s": "duration {0} s",
   "o vídeo não tem faixa de áudio": "the video has no audio track",

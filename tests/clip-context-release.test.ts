@@ -98,3 +98,10 @@ it('flags unrelated sentences for review and selects a different grounded title 
   expect(second).not.toBe(clip.title);
   expect(speech).toContain(second);
 });
+
+it('requests review even when the last sentence repeats the first topic after unrelated passages', () => {
+  const speech = 'Pesquisadores estudam planetas distantes. Ônibus urbanos circulam diariamente. Montanhas nevadas atraem turistas. Pesquisadores estudam planetas distantes.';
+  const words = speech.split(' ').map((text, i) => ({ id: 'w' + i, text, start: i, end: i + 0.9 }));
+  const clip = groundedMoment(buildTranscriptIndex(words, words.length), 0, words.length - 1, options)!;
+  expect(clip.sourceEvidence?.review.join(' ')).toContain('assunto mudou');
+});

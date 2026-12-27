@@ -1,3 +1,7 @@
+## 0.47.3 | Mudança de assunto no meio de um clipe
+
+- A busca por clipes sinaliza duas quebras consecutivas de vocabulário entre frases, mesmo que a primeira e a última falem do mesmo tema. A sugestão continua disponível para revisão e seleção manual.
+
 ## 0.47.2 | Revisão de clipes e quadros da galeria
 
 - A busca local procura títulos distintos na fala original e usa o horário quando não encontra outra frase segura.
