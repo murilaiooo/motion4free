@@ -1,4 +1,4 @@
-# Operação de release (sem deploy automático nesta revisão)
+# Operação de release (merge na main publica automaticamente)
 
 Produto e stack: [spec aprovada](../superpowers/specs/2026-10-20-motion4free-v1-design.md), [ADR-0005](../decisions/0005-stack-v1.md). Estado de liberação: [STATUS](STATUS.md).
 
