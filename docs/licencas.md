@@ -127,4 +127,5 @@ Site estático separado, publicado pronto em `public/rastro/`. Código próprio,
 | Mediabunny 1.66.8, sem modificação | MPL-2.0 |
 | topojson-client, world-atlas (Natural Earth, domínio público) | ISC |
 | Overpass, `@fontsource-variable/overpass` | OFL-1.1 |
+| Nomes de cidades do GeoNames, via `all-the-cities` 3.1.0 (MIT) | CC BY 4.0 |
 | Mapas do OpenFreeMap, carregados sob demanda e no vídeo de exemplo (trajeto fictício) | dados ODbL, © OpenStreetMap; esquema © OpenMapTiles |

@@ -1,3 +1,7 @@
+## 0.49.2 | Rastro: câmera por cenas, mapa mais nítido e inglês
+
+- Só o Rastro (`/rastro/`) mudou. A câmera fica parada em cada lugar, chega mais perto nas cidades e só se move entre cenas. O traço ganhou contorno e passa por baixo dos nomes do mapa. Cidade e país aparecem em destaque. A prévia usa a resolução do vídeo final. O site ganhou versão em inglês (`?lang=en`).
+
 ## 0.49.1 | Rastro publicado em /rastro/
 
 - Novo site estático em `/rastro/`, pedido pelo responsável: transforma a exportação da Linha do tempo do Google Maps em um vídeo do trajeto. Funciona inteiro no navegador, não compartilha código com o editor e não muda nada nele. `public/rastro/` guarda o build pronto; `public/_headers` dá a ele uma política de segurança própria, que só libera os mapas do OpenFreeMap.

@@ -11,8 +11,8 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://motion4free.murdokmurilo1.workers.dev/rastro/exemplo.jpg">
 <link rel="icon" href="./icone.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="./assets/index-BtHXSrmy.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BgwFGyeo.css">
+  <script type="module" crossorigin src="./assets/index-B3r8K7zt.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BfdEPqjV.css">
 </head>
 <body>
 <input id="arquivo" type="file" accept=".json,application/json" multiple hidden>
@@ -21,6 +21,7 @@
   <header class="topo">
     <a class="marca" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#00693e"/><path d="M8 25c0-7 16-5 16-12 0-3-2-5-5-5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="14" cy="8" r="3" fill="#fff"/></svg>Rastro</a>
     <nav><a href="#exportar">Como exportar</a><a href="#duvidas">Dúvidas</a></nav>
+    <div class="idioma"><button type="button" data-lang="pt" lang="pt">PT</button><button type="button" data-lang="en" lang="en">EN</button></div>
   </header>
 
   <section class="abre">
@@ -58,7 +59,7 @@
     <h2>Dúvidas</h2>
     <div>
       <details><summary>Alguém consegue ver meu histórico?</summary><p>Não por este site. O arquivo é aberto pelo navegador e o vídeo é montado no próprio aparelho. A única coisa que vem de fora são as imagens do mapa, pedidas ao OpenFreeMap conforme a região que aparece na tela, como em qualquer site com mapa.</p></details>
-      <details><summary>Quem assistir ao vídeo descobre onde eu moro?</summary><p>A opção Ocultar minha casa vem ligada. Ela apaga o trajeto em volta da sua casa e impede que a câmera chegue perto o bastante para mostrar ruas. Outros lugares que você visita com frequência continuam aparecendo.</p></details>
+      <details><summary>Quem assistir ao vídeo descobre onde eu moro?</summary><p>A opção Ocultar minha casa vem ligada. Ela apaga o trajeto num raio de cerca de 1 km em volta da sua casa e limita o zoom. O nome da cidade e outros lugares que você visita com frequência continuam aparecendo.</p></details>
       <details><summary>Quanto custa?</summary><p>Nada. Não tem cadastro, marca d’água nem limite de vídeos.</p></details>
       <details><summary>Em quais navegadores funciona?</summary><p>Chrome, Edge e Safari atualizados, no computador ou no celular. No Firefox, só no computador.</p></details>
       <details><summary>Faltam viagens no meu vídeo. Por quê?</summary><p>O vídeo mostra o que o Google registrou. Se a Linha do tempo estava desligada ou o celular ficou sem localização, aquele trecho não existe no arquivo.</p></details>
@@ -67,6 +68,7 @@
 
   <footer>
     <p>Mapa: <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a>, <a href="https://openmaptiles.org" rel="noopener">© OpenMapTiles</a>, dados © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</p>
+    <p>Nomes de cidades: <a href="https://www.geonames.org" rel="noopener">GeoNames</a> (CC BY 4.0).</p>
     <p>Projeto independente, sem ligação com o Google. <a href="./licencas.txt">Licenças</a></p>
   </footer>
 </main>
@@ -105,11 +107,12 @@
       <div class="estilos" id="estilos" role="radiogroup" aria-label="Estilo do mapa"></div>
       <div class="cores" id="cores" role="radiogroup" aria-label="Cor do trajeto"></div>
       <div class="opcoes" role="radiogroup" aria-label="Espessura do traço"><label><input type="radio" name="weight" value="1.6"><span>Fino</span></label><label><input type="radio" name="weight" value="2.6"><span>Médio</span></label><label><input type="radio" name="weight" value="4"><span>Grosso</span></label></div>
-      <label class="chave"><span>Nomes das cidades</span><input type="checkbox" name="labels"></label>
+      <label class="chave"><span>Nomes no mapa</span><input type="checkbox" name="labels"></label>
     </fieldset>
     <fieldset>
       <legend>Textos</legend>
       <label class="campo"><span>Título</span><input type="text" name="title" maxlength="36" autocomplete="off"></label>
+      <label class="chave"><span>Cidade e país</span><input type="checkbox" name="showPlace"></label>
       <label class="chave"><span>Data</span><input type="checkbox" name="showDate"></label>
       <label class="chave"><span>Quilômetros</span><input type="checkbox" name="showKm"></label>
       <label class="chave"><span>Resumo no final</span><input type="checkbox" name="showStats"></label>
