@@ -1,3 +1,7 @@
+## 0.49.3 | Rastro: fim do vídeo mais limpo
+
+- No Rastro, o nome da última cidade sai antes de o resumo final entrar, sem textos sobrepostos.
+
 ## 0.49.2 | Rastro: câmera por cenas, mapa mais nítido e inglês
 
 - Só o Rastro (`/rastro/`) mudou. A câmera fica parada em cada lugar, chega mais perto nas cidades e só se move entre cenas. O traço ganhou contorno e passa por baixo dos nomes do mapa. Cidade e país aparecem em destaque. A prévia usa a resolução do vídeo final. O site ganhou versão em inglês (`?lang=en`).

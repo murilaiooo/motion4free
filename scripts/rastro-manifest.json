@@ -3,21 +3,21 @@
     "license": "CC-BY-4.0 / GeoNames",
     "sha256": "ef4a73575a181e4504fd4445914cea89d3defffd69da7ab83fe83222524ee0af"
   },
-  "rastro/assets/demo-CYU4bvzV.js": {
+  "rastro/assets/demo-pSbrYyFn.js": {
     "license": "próprio",
-    "sha256": "6acb2475bd59a3c4fe79793c4eb520ba0b02146ca9d204f6f2fa5de37734f939"
+    "sha256": "5a7476b1b193d02d64c1bc1d3cfd0757864a6321e73bf119c613c65dabf99c25"
   },
   "rastro/assets/export-CN5w10lX.js": {
     "license": "MPL-2.0 / Mediabunny + código próprio",
     "sha256": "d32c79db3cf1ba91be3be2e3f95a204e589c6e6b7ed6a0c702dd6cc9c9a6e64a"
   },
-  "rastro/assets/index-B3r8K7zt.js": {
-    "license": "próprio",
-    "sha256": "44e5c082d2aae5eb0ed97c848240b696d5856ebff4af1c0ac1ba0532ce5f39e0"
-  },
   "rastro/assets/index-BfdEPqjV.css": {
     "license": "próprio",
     "sha256": "ffcb62ea43bfc2edbaa6a0dd4ac28eb5e1af0c5fb59a8f06f5aae81d658060b1"
+  },
+  "rastro/assets/index-DAssD_uL.js": {
+    "license": "próprio",
+    "sha256": "f4206ffb7398463a2891df5a81bced1c3dea87ce93a1f49f8d84d8a3b1a43f1f"
   },
   "rastro/assets/maplibre-gl-worker-BPA7b1nu.js": {
     "license": "BSD-3-Clause / MapLibre + código próprio",
@@ -47,13 +47,13 @@
     "license": "OFL-1.1 / Overpass",
     "sha256": "889ca6ad4eca1d20844a9f4c430ee5517ffc7f15260792508958d043132e90f5"
   },
-  "rastro/assets/stage-BkLYxCmC.js": {
-    "license": "BSD-3-Clause / MapLibre + código próprio",
-    "sha256": "b6d1dac9b9b69a2e328db1b6b521c4485fb63bce734debf4693b0c0e5f648d05"
-  },
   "rastro/assets/stage-Bp8PX4d-.css": {
     "license": "BSD-3-Clause / MapLibre + código próprio",
     "sha256": "9cd6160687bbf5d37fb5498322c98036d190c68e070eb9b4d9e598ff781b3d6e"
+  },
+  "rastro/assets/stage-DaUl-9T3.js": {
+    "license": "BSD-3-Clause / MapLibre + código próprio",
+    "sha256": "acae10ea22144e209ea778d364815a6670b6462ff4820df1e87412d347731c08"
   },
   "rastro/assets/worker-DYlXI0AC.js": {
     "license": "ISC / topojson-client, world-atlas + código próprio",
@@ -61,19 +61,19 @@
   },
   "rastro/example.jpg": {
     "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
-    "sha256": "101058f776257d9e38a1af05ca23b6c482be7ac149e70c8883940cd0b5b192e8"
+    "sha256": "4097340040d771d49d1e3f333c6510333690c409d951e99b75db3a579f70295b"
   },
   "rastro/example.mp4": {
     "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
-    "sha256": "972b8a24872556fe592815c3da814e657aa653bb3d393ba52e30a09d8f650898"
+    "sha256": "1d852b3bc957deba70273d94c450eae83c36c995695a3d41bf60e031f9e84e7f"
   },
   "rastro/exemplo.jpg": {
     "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
-    "sha256": "c0deec8346a0109c3c38ee738bb02178f04d676f9f2a04d1e9684076cd5450f0"
+    "sha256": "4e676a9fe905f0ebd54cd19a74afda2f659a70a24e8ebcf96a2450cc3afc69d1"
   },
   "rastro/exemplo.mp4": {
     "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
-    "sha256": "b92588f8fb64da35e6b8c87cd4243a6d78a2380f9ae568ee46d2c9d9c3208494"
+    "sha256": "a27e3ffdedc104fc734adb0f29885094c4edce52ef55e90e35e03f8635a5bacb"
   },
   "rastro/icone.svg": {
     "license": "próprio",
@@ -81,7 +81,7 @@
   },
   "rastro/index.html": {
     "license": "próprio",
-    "sha256": "64af15c22fd1b0004244f678d2fdac5f8b0e38246a7b6d34b40252736d63a67d"
+    "sha256": "3a86910404aa8f3567adabadb0ed79c60e4c9a90fcd360d99780e79e18ff977c"
   },
   "rastro/licencas.txt": {
     "license": "avisos",
