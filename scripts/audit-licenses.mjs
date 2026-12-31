@@ -138,6 +138,22 @@ const approvedSource = new Set([
   'public/_headers', 'public/licencas-fontes.txt', 'public/licencas-icones.txt',
   'public/licencas-bibliotecas.txt', 'public/licencas-rostos.txt', 'src/assets/emoji/OFL.txt', 'src/assets/emoji/m4f-emoji.woff2',
 ]);
+// Rastro (/rastro/, v0.49.1): build pronto de outro projeto, com as licenças em public/rastro/licencas.txt.
+// Cada arquivo é aprovado pelo hash; arquivo novo ou alterado volta a barrar o build até nova revisão.
+// Sem o manifesto, nenhum arquivo do Rastro é aceito.
+const rastroManifest = path.join(root, 'scripts/rastro-manifest.json');
+const rastro = fs.existsSync(rastroManifest) ? JSON.parse(fs.readFileSync(rastroManifest, 'utf8')) : {};
+function checkRastro(file, abs) {
+  const known = rastro[file];
+  if (!known) errors.push('Arquivo do Rastro sem revisão de licença: ' + file);
+  else if (sha(abs) !== known.sha256) errors.push('Arquivo do Rastro mudou sem revisão: ' + file);
+  return known?.license ?? 'NÃO REVISADO';
+}
+for (const file of Object.keys(rastro)) {
+  const abs = path.join(root, 'public', file);
+  if (fs.existsSync(abs)) { approvedSource.add('public/' + file); checkRastro(file, abs); }
+  else errors.push('Arquivo do Rastro ausente: ' + file);
+}
 for (const filename of tracked())
   if (!approvedSource.has(filename)) errors.push('Recurso local novo sem revisão: ' + filename);
 const originalEmoji = path.join(root, 'src/assets/emoji/m4f-emoji.woff2');
@@ -151,6 +167,7 @@ for (const name of ['licencas-fontes.txt', 'licencas-icones.txt'])
 const fontNotice = fs.readFileSync(path.join(root, 'public/licencas-fontes.txt'), 'utf8');
 const records = [];
 function classifyAsset(file, abs) {
+  if (file.startsWith('rastro/')) return checkRastro(file, abs);
   // subconjuntos latino e cirílico (#171) e os das escritas das 10 línguas (árabe, devanágari, bengali e os
   // pedaços numerados do chinês, v0.45.0) do mesmo pacote @fontsource, mesma licença OFL
   if (/^assets\/[a-z0-9-]+-(?:latin|latin-ext|cyrillic|arabic|devanagari|bengali|\d+)-\d+-(?:normal|italic)-[A-Za-z0-9_-]+\.woff2$/i.test(file)) {

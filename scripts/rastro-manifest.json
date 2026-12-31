@@ -1,0 +1,78 @@
+{
+  "rastro/assets/demo-h5KLq7de.js": {
+    "license": "próprio",
+    "sha256": "a126c2251d9cccbc31ff3958367d59d6eeacb18e3eec075e5608535e488d5fce"
+  },
+  "rastro/assets/export-8ck7__4P.js": {
+    "license": "MPL-2.0 / Mediabunny + código próprio",
+    "sha256": "a20fe86db828ca13e52c8d599bdf7ffa3f6e38efcacf6b4c44eaa1fb5186265f"
+  },
+  "rastro/assets/index-BgwFGyeo.css": {
+    "license": "próprio",
+    "sha256": "b634f26270355a5c92c11014596d0b420babbfbbba443688e9aaca0ce0cdf665"
+  },
+  "rastro/assets/index-BtHXSrmy.js": {
+    "license": "próprio",
+    "sha256": "f15a814edfb20a2739f22de08044b9e8ae09ae17f82fb0975f2083e933d1bab4"
+  },
+  "rastro/assets/maplibre-gl-worker-BPA7b1nu.js": {
+    "license": "BSD-3-Clause / MapLibre + código próprio",
+    "sha256": "bb5e8c8d79c423da1be98e0428ec90786c68988ee93485534e1dac6c788dfdc7"
+  },
+  "rastro/assets/overpass-cyrillic-ext-wght-normal-fyyL7ZOh.woff2": {
+    "license": "OFL-1.1 / Overpass",
+    "sha256": "c515d8d0df1e4a697c74839c26fe3eeae11196adaff5236d77a2502c4a1cd02f"
+  },
+  "rastro/assets/overpass-cyrillic-wght-normal-dWk476iz.woff2": {
+    "license": "OFL-1.1 / Overpass",
+    "sha256": "fd64f6a332328f842a089ff8a8abc63a5dddb0f36ac783d443d6f93df1f3f4f9"
+  },
+  "rastro/assets/overpass-extra-wght-normal-DSKvG_qk.woff2": {
+    "license": "OFL-1.1 / Overpass",
+    "sha256": "7fd38aaf209b2eb53ca2eb755e4375e3ba409eaa6c52a7f60a49cb09c4c6c93e"
+  },
+  "rastro/assets/overpass-latin-ext-wght-normal-2g9x4Os5.woff2": {
+    "license": "OFL-1.1 / Overpass",
+    "sha256": "0001d6a798b003364c7744a6f5a91a64bb65ade536641abbff9cb0db46606ae9"
+  },
+  "rastro/assets/overpass-latin-wght-normal-CP5B3LN0.woff2": {
+    "license": "OFL-1.1 / Overpass",
+    "sha256": "374ee904ab8dcdd01bfa1ef8c263d5d06ab4dbbfb0dce19975a7c42a244736ad"
+  },
+  "rastro/assets/overpass-vietnamese-wght-normal-D9hQihmS.woff2": {
+    "license": "OFL-1.1 / Overpass",
+    "sha256": "889ca6ad4eca1d20844a9f4c430ee5517ffc7f15260792508958d043132e90f5"
+  },
+  "rastro/assets/stage-Bp8PX4d-.css": {
+    "license": "BSD-3-Clause / MapLibre + código próprio",
+    "sha256": "9cd6160687bbf5d37fb5498322c98036d190c68e070eb9b4d9e598ff781b3d6e"
+  },
+  "rastro/assets/stage-CoJheo7X.js": {
+    "license": "BSD-3-Clause / MapLibre + código próprio",
+    "sha256": "b4aceddf463a022143673097f5f2ee6d70724f50c14e89ca94b72b4eafa65260"
+  },
+  "rastro/assets/worker-DYlXI0AC.js": {
+    "license": "ISC / topojson-client, world-atlas + código próprio",
+    "sha256": "99a7388b2183c68498cc9e4ec23b3702fef0d763c83e685a9e0b5eecf341ccfe"
+  },
+  "rastro/exemplo.jpg": {
+    "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
+    "sha256": "f4ab875dc6042312e205a798ce25df0d08cf2ff4aad6c795386fbe60daa4b004"
+  },
+  "rastro/exemplo.mp4": {
+    "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
+    "sha256": "334afdc8b139ff8e8662d10abc57a268e218f9483da0e774da37c4d1af0aa5a0"
+  },
+  "rastro/icone.svg": {
+    "license": "próprio",
+    "sha256": "0cf143770f87749204b258c4f6ff2f940de57934e1f79f71976165feb5a29f09"
+  },
+  "rastro/index.html": {
+    "license": "próprio",
+    "sha256": "c76b164b35271057787269cf15b42bb5f97041132a0f2195ed804d3db3415173"
+  },
+  "rastro/licencas.txt": {
+    "license": "avisos",
+    "sha256": "2d8b6410c70223558a993712a37b12c8a6b67f95b4b88f69a7a1446ada3b4035"
+  }
+}

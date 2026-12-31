@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rastro: seu ano no mapa em vídeo</title>
+<meta name="description" content="Transforme a Linha do tempo do Google Maps em um vídeo timelapse das suas viagens. Grátis, sem cadastro, e o arquivo não sai do seu aparelho.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Rastro: seu ano no mapa em vídeo">
+<meta property="og:description" content="Transforme a Linha do tempo do Google Maps em um vídeo das suas viagens. Grátis e sem cadastro.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://motion4free.murdokmurilo1.workers.dev/rastro/exemplo.jpg">
+<link rel="icon" href="./icone.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="./assets/index-BtHXSrmy.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BgwFGyeo.css">
+</head>
+<body>
+<input id="arquivo" type="file" accept=".json,application/json" multiple hidden>
+
+<main id="inicio">
+  <header class="topo">
+    <a class="marca" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#00693e"/><path d="M8 25c0-7 16-5 16-12 0-3-2-5-5-5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="14" cy="8" r="3" fill="#fff"/></svg>Rastro</a>
+    <nav><a href="#exportar">Como exportar</a><a href="#duvidas">Dúvidas</a></nav>
+  </header>
+
+  <section class="abre">
+    <div class="abre-texto">
+      <h1>Tudo o que você andou no ano, em um vídeo.</h1>
+      <p>Envie a Linha do tempo do Google Maps, escolha o período e baixe um timelapse do seu trajeto pronto para postar.</p>
+      <div class="placa" id="soltar">
+        <div class="placa-dentro">
+          <strong>Solte aqui a sua Linha do tempo</strong>
+          <span>location-history.json ou Timeline.json</span>
+          <button class="claro" id="escolher" type="button">Escolher arquivo</button>
+        </div>
+      </div>
+      <p class="erro" id="erro" role="alert" hidden></p>
+      <p class="nota">O arquivo é lido no seu aparelho e não é enviado para lugar nenhum. <a href="#exportar">Veja como exportar no celular</a></p>
+    </div>
+    <figure class="abre-video">
+      <video id="exemplo" src="./exemplo.mp4" poster="./exemplo.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Exemplo de vídeo: um ano de viagens fictícias desenhado no mapa"></video>
+      <figcaption>Feito aqui, com dados fictícios. <button type="button" class="texto" id="demo">Abrir este exemplo</button></figcaption>
+    </figure>
+  </section>
+
+  <section class="exportar" id="exportar">
+    <h2>Como exportar o arquivo no celular</h2>
+    <div class="opcoes sistema" role="radiogroup" aria-label="Seu celular"><label><input type="radio" name="sistema" value="ios" checked><span>iPhone</span></label><label><input type="radio" name="sistema" value="android"><span>Android</span></label></div>
+    <ol class="passos" id="passos" tabindex="0" aria-label="Passo a passo"></ol>
+    <div class="dicas">
+      <p><b>Vai fazer o vídeo no computador?</b> Mande o arquivo para você mesmo por AirDrop, Google Drive ou cabo. Ele costuma ter dezenas de megabytes.</p>
+      <p><b>O menu está diferente?</b> Os nomes mudam um pouco conforme a versão. No celular, busque por “Linha do tempo” dentro das configurações.</p>
+      <p><b>Tem um arquivo antigo do Takeout?</b> Também funciona: Records.json ou os arquivos de cada mês, todos de uma vez.</p>
+    </div>
+  </section>
+
+  <section class="duvidas" id="duvidas">
+    <h2>Dúvidas</h2>
+    <div>
+      <details><summary>Alguém consegue ver meu histórico?</summary><p>Não por este site. O arquivo é aberto pelo navegador e o vídeo é montado no próprio aparelho. A única coisa que vem de fora são as imagens do mapa, pedidas ao OpenFreeMap conforme a região que aparece na tela, como em qualquer site com mapa.</p></details>
+      <details><summary>Quem assistir ao vídeo descobre onde eu moro?</summary><p>A opção Ocultar minha casa vem ligada. Ela apaga o trajeto em volta da sua casa e impede que a câmera chegue perto o bastante para mostrar ruas. Outros lugares que você visita com frequência continuam aparecendo.</p></details>
+      <details><summary>Quanto custa?</summary><p>Nada. Não tem cadastro, marca d’água nem limite de vídeos.</p></details>
+      <details><summary>Em quais navegadores funciona?</summary><p>Chrome, Edge e Safari atualizados, no computador ou no celular. No Firefox, só no computador.</p></details>
+      <details><summary>Faltam viagens no meu vídeo. Por quê?</summary><p>O vídeo mostra o que o Google registrou. Se a Linha do tempo estava desligada ou o celular ficou sem localização, aquele trecho não existe no arquivo.</p></details>
+    </div>
+  </section>
+
+  <footer>
+    <p>Mapa: <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a>, <a href="https://openmaptiles.org" rel="noopener">© OpenMapTiles</a>, dados © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.</p>
+    <p>Projeto independente, sem ligação com o Google. <a href="./licencas.txt">Licenças</a></p>
+  </footer>
+</main>
+
+<main id="editor" hidden>
+  <header class="topo">
+    <button class="marca" type="button" id="voltar" aria-label="Rastro, voltar ao início"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#00693e"/><path d="M8 25c0-7 16-5 16-12 0-3-2-5-5-5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="14" cy="8" r="3" fill="#fff"/></svg>Rastro</button>
+    <p id="resumo"></p>
+    <button type="button" class="texto" id="trocar">Trocar arquivo</button>
+  </header>
+  <section class="palco" aria-label="Prévia do vídeo">
+    <div class="tela" id="tela"></div>
+    <p class="aviso" id="aviso" role="status" hidden></p>
+    <div class="controles">
+      <button type="button" id="tocar" aria-label="Pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+      <input type="range" id="posicao" min="0" max="1000" value="0" step="1" aria-label="Posição no vídeo">
+      <output id="relogio">0:00</output>
+    </div>
+  </section>
+  <form class="painel" id="painel">
+    <fieldset>
+      <legend>Período</legend>
+      <p class="ajuda">Toque em um ano, ou em dois meses para marcar o começo e o fim.</p>
+      <div class="meses" id="meses"></div>
+      <div class="linha"><output id="periodo"></output><button type="button" class="texto" id="tudo">Marcar tudo</button></div>
+      <label class="chave"><span>Só viagens<small>Ignora os dias a menos de 80 km de casa</small></span><input type="checkbox" name="onlyTrips"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Vídeo</legend>
+      <div class="formatos" id="formatos" role="radiogroup" aria-label="Formato"></div>
+      <label class="faixa"><span>Duração</span><output id="segundos"></output><input type="range" name="duration" min="10" max="90" step="5"></label>
+      <div class="opcoes" role="radiogroup" aria-label="Câmera"><label><input type="radio" name="camera" value="segue"><span>Câmera acompanha</span></label><label><input type="radio" name="camera" value="fixa"><span>Mapa inteiro</span></label></div>
+    </fieldset>
+    <fieldset>
+      <legend>Estilo</legend>
+      <div class="estilos" id="estilos" role="radiogroup" aria-label="Estilo do mapa"></div>
+      <div class="cores" id="cores" role="radiogroup" aria-label="Cor do trajeto"></div>
+      <div class="opcoes" role="radiogroup" aria-label="Espessura do traço"><label><input type="radio" name="weight" value="1.6"><span>Fino</span></label><label><input type="radio" name="weight" value="2.6"><span>Médio</span></label><label><input type="radio" name="weight" value="4"><span>Grosso</span></label></div>
+      <label class="chave"><span>Nomes das cidades</span><input type="checkbox" name="labels"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Textos</legend>
+      <label class="campo"><span>Título</span><input type="text" name="title" maxlength="36" autocomplete="off"></label>
+      <label class="chave"><span>Data</span><input type="checkbox" name="showDate"></label>
+      <label class="chave"><span>Quilômetros</span><input type="checkbox" name="showKm"></label>
+      <label class="chave"><span>Resumo no final</span><input type="checkbox" name="showStats"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Privacidade</legend>
+      <label class="chave"><span>Ocultar minha casa<small>Apaga o trajeto em volta e limita o zoom</small></span><input type="checkbox" name="hideHome"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Qualidade</legend>
+      <div class="opcoes" role="radiogroup" aria-label="Resolução"><label><input type="radio" name="res" value="hd"><span>1080p</span></label><label><input type="radio" name="res" value="sd"><span>720p, mais rápido</span></label></div>
+      <div class="opcoes" role="radiogroup" aria-label="Quadros por segundo"><label><input type="radio" name="fps" value="30"><span>30 qps</span></label><label><input type="radio" name="fps" value="60"><span>60 qps</span></label></div>
+    </fieldset>
+  </form>
+  <div class="acao"><button type="button" class="cheio" id="criar">Criar vídeo</button></div>
+</main>
+
+<dialog id="saida">
+  <div id="gerando">
+    <h2>Criando o vídeo</h2>
+    <div class="barra"><i id="barra"></i></div>
+    <p><output id="porcento">0%</output> <span id="falta"></span></p>
+    <p class="nota">Deixe esta aba aberta e a tela ligada até terminar.</p>
+    <button type="button" class="contorno" id="cancelar">Cancelar</button>
+  </div>
+  <div id="pronto" hidden>
+    <video id="resultado" controls playsinline loop></video>
+    <div>
+      <h2>Seu vídeo está pronto</h2>
+      <p id="detalhes"></p>
+      <button type="button" class="cheio" id="compartilhar">Compartilhar</button>
+      <a class="cheio" id="baixar">Baixar vídeo</a>
+      <button type="button" class="contorno" id="ajustar">Voltar e ajustar</button>
+    </div>
+  </div>
+  <div id="falhou" hidden>
+    <h2>O vídeo não foi criado</h2>
+    <p id="motivo"></p>
+    <button type="button" class="contorno" id="fechar">Voltar e ajustar</button>
+  </div>
+</dialog>
+<div id="lendo" role="status" hidden><p></p></div>
+</body>
+</html>

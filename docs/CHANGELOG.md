@@ -1,3 +1,7 @@
+## 0.49.1 | Rastro publicado em /rastro/
+
+- Novo site estático em `/rastro/`, pedido pelo responsável: transforma a exportação da Linha do tempo do Google Maps em um vídeo do trajeto. Funciona inteiro no navegador, não compartilha código com o editor e não muda nada nele. `public/rastro/` guarda o build pronto; `public/_headers` dá a ele uma política de segurança própria, que só libera os mapas do OpenFreeMap.
+
 ## 0.49.0 | Correções do teste da 0.48
 
 - Exportar voltou a funcionar quando o fim do último pedaço era arredondado para depois do fim do vídeo (M4F-405 nos dois testes). O app apara diferenças de até 50 ms e o texto do erro deixou de prometer um botão de reconectar que não existe.

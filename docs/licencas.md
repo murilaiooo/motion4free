@@ -117,3 +117,14 @@ Cenas, transições, estilos e a interface (layout, CSS, componentes) foram escr
 ## Detector local de rostos (#54, implementação não testada)
 
 MediaPipe Tasks Vision 1.1.1: Apache-2.0, Google. BlazeFace short-range float16 v1: Apache-2.0 conforme [model card oficial](https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf), página 1. Uso opcional e local; sem reconhecimento de identidade. Código do pacote é dependência sem modificação; WASM/modelo são baixados de URLs fixas. Ver [ADR-0029](decisions/0029-rastreamento-local-de-rostos.md) para proveniência, versões e limites. Licença Apache distribuída em `public/licencas-rostos.txt`.
+
+## Rastro (`/rastro/`, desde a v0.49.1)
+Site estático separado, publicado pronto em `public/rastro/`. Código próprio, sem peças do editor. Os textos completos das licenças vão junto em `/rastro/licencas.txt`, e `scripts/rastro-manifest.json` fixa o hash de cada arquivo aprovado.
+
+| Recurso | Licença |
+|---|---|
+| MapLibre GL JS 6.23.1 | BSD-3-Clause |
+| Mediabunny 1.66.8, sem modificação | MPL-2.0 |
+| topojson-client, world-atlas (Natural Earth, domínio público) | ISC |
+| Overpass, `@fontsource-variable/overpass` | OFL-1.1 |
+| Mapas do OpenFreeMap, carregados sob demanda e no vídeo de exemplo (trajeto fictício) | dados ODbL, © OpenStreetMap; esquema © OpenMapTiles |
