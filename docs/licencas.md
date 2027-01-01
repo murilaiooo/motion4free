@@ -124,6 +124,7 @@ Site estático separado, publicado pronto em `public/rastro/`. Código próprio,
 | Recurso | Licença |
 |---|---|
 | MapLibre GL JS 6.23.1 | BSD-3-Clause |
+| `@mapbox/vector-tile` 3.0.0 e `pbf` 5.2.1 (leitura das ruas) | BSD-3-Clause |
 | Mediabunny 1.66.8, sem modificação | MPL-2.0 |
 | topojson-client, world-atlas (Natural Earth, domínio público) | ISC |
 | Overpass, `@fontsource-variable/overpass` | OFL-1.1 |

@@ -10,9 +10,10 @@
 <meta property="og:description" content="Transforme a Linha do tempo do Google Maps em um vídeo das suas viagens. Grátis e sem cadastro.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://motion4free.murdokmurilo1.workers.dev/rastro/exemplo.jpg">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="icon" href="./icone.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="./assets/index-DAssD_uL.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BfdEPqjV.css">
+  <script type="module" crossorigin src="./assets/index-Bn12WQZm.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DEbndPXe.css">
 </head>
 <body>
 <input id="arquivo" type="file" accept=".json,application/json" multiple hidden>
@@ -47,10 +48,12 @@
   <section class="exportar" id="exportar">
     <h2>Como exportar o arquivo no celular</h2>
     <div class="opcoes sistema" role="radiogroup" aria-label="Seu celular"><label><input type="radio" name="sistema" value="ios" checked><span>iPhone</span></label><label><input type="radio" name="sistema" value="android"><span>Android</span></label></div>
+    <p class="intro">São cinco passos no celular em que você usa o Google Maps. Não precisa de computador.</p>
     <ol class="passos" id="passos" tabindex="0" aria-label="Passo a passo"></ol>
     <div class="dicas">
       <p><b>Vai fazer o vídeo no computador?</b> Mande o arquivo para você mesmo por AirDrop, Google Drive ou cabo. Ele costuma ter dezenas de megabytes.</p>
-      <p><b>O menu está diferente?</b> Os nomes mudam um pouco conforme a versão. No celular, busque por “Linha do tempo” dentro das configurações.</p>
+      <p><b>Não achou a opção?</b> Atualize o Google Maps e confira se a Linha do Tempo está ligada na sua conta. No Android, busque por “Linha do Tempo” nas Configurações.</p>
+      <p><b>Já salvou o arquivo?</b> Volte aqui, toque em Escolher arquivo e procure por ele em Arquivos ou Downloads. <button type="button" class="texto" id="escolher2">Escolher arquivo</button></p>
       <p><b>Tem um arquivo antigo do Takeout?</b> Também funciona: Records.json ou os arquivos de cada mês, todos de uma vez.</p>
     </div>
   </section>
@@ -58,7 +61,7 @@
   <section class="duvidas" id="duvidas">
     <h2>Dúvidas</h2>
     <div>
-      <details><summary>Alguém consegue ver meu histórico?</summary><p>Não por este site. O arquivo é aberto pelo navegador e o vídeo é montado no próprio aparelho. A única coisa que vem de fora são as imagens do mapa, pedidas ao OpenFreeMap conforme a região que aparece na tela, como em qualquer site com mapa.</p></details>
+      <details><summary>Alguém consegue ver meu histórico?</summary><p>Não por este site. O arquivo é aberto pelo navegador e o vídeo é montado no próprio aparelho. O caminho pelas ruas também é calculado aqui, sem serviço de rotas. A única coisa que vem de fora são os blocos do mapa das regiões por onde você passou, pedidos ao OpenFreeMap. O pedido diz qual bloco é, nunca o seu trajeto.</p></details>
       <details><summary>Quem assistir ao vídeo descobre onde eu moro?</summary><p>A opção Ocultar minha casa vem ligada. Ela apaga o trajeto num raio de cerca de 1 km em volta da sua casa e limita o zoom. O nome da cidade e outros lugares que você visita com frequência continuam aparecendo.</p></details>
       <details><summary>Quanto custa?</summary><p>Nada. Não tem cadastro, marca d’água nem limite de vídeos.</p></details>
       <details><summary>Em quais navegadores funciona?</summary><p>Chrome, Edge e Safari atualizados, no computador ou no celular. No Firefox, só no computador.</p></details>
@@ -81,68 +84,94 @@
   </header>
   <section class="palco" aria-label="Prévia do vídeo">
     <div class="tela" id="tela"></div>
-    <p class="aviso" id="aviso" role="status" hidden></p>
+    <div class="aviso" id="aviso" role="status" hidden><span></span><i><u></u></i></div>
     <div class="controles">
       <button type="button" id="tocar" aria-label="Pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
       <input type="range" id="posicao" min="0" max="1000" value="0" step="1" aria-label="Posição no vídeo">
       <output id="relogio">0:00</output>
+      <button type="button" id="ampliar" aria-label="Ampliar a prévia" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
     </div>
   </section>
+  <div class="abas" role="tablist" aria-label="Opções do vídeo"><button type="button" role="tab" id="aba-periodo" aria-controls="p-periodo" data-aba="periodo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></svg><span>Período</span></button><button type="button" role="tab" id="aba-trajeto" aria-controls="p-trajeto" data-aba="trajeto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20c0-7 12-5 12-12M18 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 20h0"/></svg><span>Trajeto</span></button><button type="button" role="tab" id="aba-mapa" aria-controls="p-mapa" data-aba="mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Mapa</span></button><button type="button" role="tab" id="aba-textos" aria-controls="p-textos" data-aba="textos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg><span>Textos</span></button><button type="button" role="tab" id="aba-video" aria-controls="p-video" data-aba="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"/></svg><span>Vídeo</span></button><button type="button" role="tab" id="aba-numeros" aria-controls="p-numeros" data-aba="numeros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg><span>Números</span></button></div>
   <form class="painel" id="painel">
-    <fieldset>
-      <legend>Período</legend>
-      <p class="ajuda">Toque em um ano, ou em dois meses para marcar o começo e o fim.</p>
-      <div class="meses" id="meses"></div>
-      <div class="linha"><output id="periodo"></output><button type="button" class="texto" id="tudo">Marcar tudo</button></div>
-      <label class="chave"><span>Só viagens<small>Ignora os dias a menos de 80 km de casa</small></span><input type="checkbox" name="onlyTrips"></label>
-    </fieldset>
-    <fieldset>
-      <legend>Vídeo</legend>
-      <div class="formatos" id="formatos" role="radiogroup" aria-label="Formato"></div>
-      <label class="faixa"><span>Duração</span><output id="segundos"></output><input type="range" name="duration" min="10" max="90" step="5"></label>
-      <div class="opcoes" role="radiogroup" aria-label="Câmera"><label><input type="radio" name="camera" value="segue"><span>Câmera acompanha</span></label><label><input type="radio" name="camera" value="fixa"><span>Mapa inteiro</span></label></div>
-    </fieldset>
-    <fieldset>
-      <legend>Estilo</legend>
-      <div class="estilos" id="estilos" role="radiogroup" aria-label="Estilo do mapa"></div>
+    <section id="p-periodo" role="tabpanel" aria-labelledby="aba-periodo">
+      <div class="opcoes" role="radiogroup" aria-label="Período"><label><input type="radio" name="mode" value="meses"><span>Meses</span></label><label><input type="radio" name="mode" value="dia"><span>Um dia</span></label></div>
+      <div id="modo-meses">
+        <p class="ajuda">Toque em um ano, ou em dois meses para marcar o começo e o fim.</p>
+        <div class="meses" id="meses"></div>
+        <div class="linha"><output id="periodo"></output><button type="button" class="texto" id="tudo">Marcar tudo</button></div>
+        <label class="chave"><span>Só viagens<small>Ignora os dias a menos de 80 km de casa</small></span><input type="checkbox" name="onlyTrips"></label>
+      </div>
+      <div id="modo-dia" hidden>
+        <p class="ajuda">Toque em um dia para ver os trajetos dele.</p>
+        <div class="navega"><button type="button" id="antes" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><select id="mes" aria-label="Mês"></select><select id="ano" aria-label="Ano"></select><button type="button" id="depois" aria-label="Próximo mês"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+        <div class="dias" id="dias"></div>
+        <p class="casa" id="casa" hidden>O trecho perto da sua casa está oculto. <button type="button" class="texto" id="mostrar-casa">Mostrar</button></p>
+        <ul class="trajetos" id="trajetos"></ul>
+      </div>
+    </section>
+    <section id="p-trajeto" role="tabpanel" aria-labelledby="aba-trajeto">
+      <h3>Cor</h3>
+      <div class="opcoes" role="radiogroup" aria-label="Cor"><label><input type="radio" name="many" value="0"><span>Uma cor</span></label><label><input type="radio" name="many" value="1"><span id="varias">Cor por mês</span></label></div>
       <div class="cores" id="cores" role="radiogroup" aria-label="Cor do trajeto"></div>
+      <h3>Espessura</h3>
       <div class="opcoes" role="radiogroup" aria-label="Espessura do traço"><label><input type="radio" name="weight" value="1.6"><span>Fino</span></label><label><input type="radio" name="weight" value="2.6"><span>Médio</span></label><label><input type="radio" name="weight" value="4"><span>Grosso</span></label></div>
+      <label class="chave"><span>Seguir as ruas<small>Onde o Google guardou poucos pontos, usa o caminho mais provável</small></span><input type="checkbox" name="roads"></label>
+      <label class="chave"><span>Ocultar minha casa<small>Apaga o trajeto em volta e limita o zoom</small></span><input type="checkbox" name="hideHome"></label>
+    </section>
+    <section id="p-mapa" role="tabpanel" aria-labelledby="aba-mapa">
+      <h3>Estilo</h3>
+      <div class="estilos" id="estilos" role="radiogroup" aria-label="Estilo do mapa"></div>
+      <h3>Câmera</h3>
+      <div class="opcoes" role="radiogroup" aria-label="Câmera"><label><input type="radio" name="camera" value="segue"><span>Câmera acompanha</span></label><label><input type="radio" name="camera" value="fixa"><span>Mapa inteiro</span></label></div>
       <label class="chave"><span>Nomes no mapa</span><input type="checkbox" name="labels"></label>
-    </fieldset>
-    <fieldset>
-      <legend>Textos</legend>
+    </section>
+    <section id="p-textos" role="tabpanel" aria-labelledby="aba-textos">
       <label class="campo"><span>Título</span><input type="text" name="title" maxlength="36" autocomplete="off"></label>
+      <h3>Mostrar no vídeo</h3>
       <label class="chave"><span>Cidade e país</span><input type="checkbox" name="showPlace"></label>
       <label class="chave"><span>Data</span><input type="checkbox" name="showDate"></label>
       <label class="chave"><span>Quilômetros</span><input type="checkbox" name="showKm"></label>
       <label class="chave"><span>Resumo no final</span><input type="checkbox" name="showStats"></label>
-    </fieldset>
-    <fieldset>
-      <legend>Privacidade</legend>
-      <label class="chave"><span>Ocultar minha casa<small>Apaga o trajeto em volta e limita o zoom</small></span><input type="checkbox" name="hideHome"></label>
-    </fieldset>
-    <fieldset>
-      <legend>Qualidade</legend>
+      <div class="dados" id="dados" role="group" aria-label="Dados do resumo"></div>
+    </section>
+    <section id="p-video" role="tabpanel" aria-labelledby="aba-video">
+      <h3>Formato</h3>
+      <div class="formatos" id="formatos" role="radiogroup" aria-label="Formato"></div>
+      <h3>Ritmo</h3>
+      <div class="opcoes" role="radiogroup" aria-label="Ritmo"><label><input type="radio" name="pace" value="90"><span>Lento</span></label><label><input type="radio" name="pace" value="45"><span>Normal</span></label><label><input type="radio" name="pace" value="20"><span>Rápido</span></label></div>
+      <label class="faixa"><span>Duração</span><output id="segundos"></output><input type="range" name="duration" min="10" max="180" step="5"></label>
+      <h3>Qualidade</h3>
       <div class="opcoes" role="radiogroup" aria-label="Resolução"><label><input type="radio" name="res" value="hd"><span>1080p</span></label><label><input type="radio" name="res" value="sd"><span>720p, mais rápido</span></label></div>
       <div class="opcoes" role="radiogroup" aria-label="Quadros por segundo"><label><input type="radio" name="fps" value="30"><span>30 qps</span></label><label><input type="radio" name="fps" value="60"><span>60 qps</span></label></div>
-    </fieldset>
+    </section>
+    <section id="p-numeros" role="tabpanel" aria-labelledby="aba-numeros">
+      <div id="numeros"></div>
+    </section>
+    <button type="button" class="texto padrao" id="padrao">Voltar ao padrão</button>
   </form>
   <div class="acao"><button type="button" class="cheio" id="criar">Criar vídeo</button></div>
 </main>
 
 <dialog id="saida">
   <div id="gerando">
-    <h2>Criando o vídeo</h2>
-    <div class="barra"><i id="barra"></i></div>
-    <p><output id="porcento">0%</output> <span id="falta"></span></p>
-    <p class="nota">Deixe esta aba aberta e a tela ligada até terminar.</p>
-    <button type="button" class="contorno" id="cancelar">Cancelar</button>
+    <canvas id="quadro" aria-hidden="true"></canvas>
+    <div>
+      <h2>Criando o vídeo</h2>
+      <p class="tempo"><b id="falta">Calculando o tempo</b><output id="porcento">0%</output></p>
+      <svg class="estrada" viewBox="0 0 600 118" id="progresso" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso do vídeo"><path d="M10 78C70 78 74 22 132 22S196 96 262 96 330 30 398 30 470 88 530 88 566 60 590 52"/><path id="barra" pathLength="100" d="M10 78C70 78 74 22 132 22S196 96 262 96 330 30 398 30 470 88 530 88 566 60 590 52"/><g id="carro"><circle r="17"/><circle r="8"/></g></svg>
+      <p id="etapa" class="nota"></p>
+      <p id="curioso" class="curioso"></p>
+      <p class="nota">Deixe esta aba aberta e a tela ligada até terminar.</p>
+      <button type="button" class="contorno" id="cancelar">Cancelar</button>
+    </div>
   </div>
   <div id="pronto" hidden>
     <video id="resultado" controls playsinline loop></video>
     <div>
       <h2>Seu vídeo está pronto</h2>
       <p id="detalhes"></p>
+      <p id="dica" class="nota" hidden></p>
       <button type="button" class="cheio" id="compartilhar">Compartilhar</button>
       <a class="cheio" id="baixar">Baixar vídeo</a>
       <button type="button" class="contorno" id="ajustar">Voltar e ajustar</button>
@@ -154,6 +183,6 @@
     <button type="button" class="contorno" id="fechar">Voltar e ajustar</button>
   </div>
 </dialog>
-<div id="lendo" role="status" hidden><p></p></div>
+<div id="lendo" role="status" hidden><div><svg class="estrada andando" viewBox="0 0 600 118" aria-hidden="true"><path d="M10 78C70 78 74 22 132 22S196 96 262 96 330 30 398 30 470 88 530 88 566 60 590 52"/><path pathLength="100" d="M10 78C70 78 74 22 132 22S196 96 262 96 330 30 398 30 470 88 530 88 566 60 590 52"/></svg><p></p><ol id="etapas" aria-hidden="true"><li></li><li></li><li></li><li></li></ol></div></div>
 </body>
 </html>

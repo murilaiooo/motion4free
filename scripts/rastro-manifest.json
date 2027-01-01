@@ -3,21 +3,21 @@
     "license": "CC-BY-4.0 / GeoNames",
     "sha256": "ef4a73575a181e4504fd4445914cea89d3defffd69da7ab83fe83222524ee0af"
   },
-  "rastro/assets/demo-pSbrYyFn.js": {
+  "rastro/assets/demo-BiW826f2.js": {
     "license": "próprio",
-    "sha256": "5a7476b1b193d02d64c1bc1d3cfd0757864a6321e73bf119c613c65dabf99c25"
+    "sha256": "eecefcbf43909043ca1938ec753400abd174a27d5b091c5295c242150772fc32"
   },
-  "rastro/assets/export-CN5w10lX.js": {
+  "rastro/assets/export-CJCoJDRL.js": {
     "license": "MPL-2.0 / Mediabunny + código próprio",
-    "sha256": "d32c79db3cf1ba91be3be2e3f95a204e589c6e6b7ed6a0c702dd6cc9c9a6e64a"
+    "sha256": "1fc17caca8f044537072abe552cd8b294951ab69f1ab9eb76c5f759abc2f198a"
   },
-  "rastro/assets/index-BfdEPqjV.css": {
+  "rastro/assets/index-Bn12WQZm.js": {
     "license": "próprio",
-    "sha256": "ffcb62ea43bfc2edbaa6a0dd4ac28eb5e1af0c5fb59a8f06f5aae81d658060b1"
+    "sha256": "c11c52da69ac2f5ea2ac3d0b7f75fc31f4a80eabbbe2bc124f2ef9a5a27c95b6"
   },
-  "rastro/assets/index-DAssD_uL.js": {
+  "rastro/assets/index-DEbndPXe.css": {
     "license": "próprio",
-    "sha256": "f4206ffb7398463a2891df5a81bced1c3dea87ce93a1f49f8d84d8a3b1a43f1f"
+    "sha256": "48898606e6195f21080c1460c476aadfea6107cb72f2bbd6aaf2d0a94666b1b9"
   },
   "rastro/assets/maplibre-gl-worker-BPA7b1nu.js": {
     "license": "BSD-3-Clause / MapLibre + código próprio",
@@ -47,33 +47,37 @@
     "license": "OFL-1.1 / Overpass",
     "sha256": "889ca6ad4eca1d20844a9f4c430ee5517ffc7f15260792508958d043132e90f5"
   },
+  "rastro/assets/roads.worker-Cf3Bm1Cw.js": {
+    "license": "BSD-3-Clause / vector-tile, pbf + código próprio",
+    "sha256": "4c0004d338ecda2fc1a5a312e7151ad0bf123d33f04ee93578aea81af3bdc58c"
+  },
+  "rastro/assets/stage-BESqa1R6.js": {
+    "license": "BSD-3-Clause / MapLibre + código próprio",
+    "sha256": "e29884429e875d2396419dce454364bae68bfb400071c3a07a0ec0d67e0d6e02"
+  },
   "rastro/assets/stage-Bp8PX4d-.css": {
     "license": "BSD-3-Clause / MapLibre + código próprio",
     "sha256": "9cd6160687bbf5d37fb5498322c98036d190c68e070eb9b4d9e598ff781b3d6e"
   },
-  "rastro/assets/stage-DaUl-9T3.js": {
-    "license": "BSD-3-Clause / MapLibre + código próprio",
-    "sha256": "acae10ea22144e209ea778d364815a6670b6462ff4820df1e87412d347731c08"
-  },
-  "rastro/assets/worker-DYlXI0AC.js": {
+  "rastro/assets/worker-DbcxFxfJ.js": {
     "license": "ISC / topojson-client, world-atlas + código próprio",
-    "sha256": "99a7388b2183c68498cc9e4ec23b3702fef0d763c83e685a9e0b5eecf341ccfe"
+    "sha256": "ee49ab2f8c48c64b36643e06237fe6ac61cc32e820091327301a59ccb02c1803"
   },
   "rastro/example.jpg": {
     "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
-    "sha256": "4097340040d771d49d1e3f333c6510333690c409d951e99b75db3a579f70295b"
+    "sha256": "4ae7d857be6614b0881da122d9b9788c5c1e43e64321ebdfbef60355b4663745"
   },
   "rastro/example.mp4": {
     "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
-    "sha256": "1d852b3bc957deba70273d94c450eae83c36c995695a3d41bf60e031f9e84e7f"
+    "sha256": "490f406578edc592f4ce77ca87bcb350b0435032b8e1b75246f02fc77f567865"
   },
   "rastro/exemplo.jpg": {
     "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
-    "sha256": "4e676a9fe905f0ebd54cd19a74afda2f659a70a24e8ebcf96a2450cc3afc69d1"
+    "sha256": "27716f6c2643700afb6dfe0746187e4a3bff01f82c232b17dd4a14c45bf1c4d1"
   },
   "rastro/exemplo.mp4": {
     "license": "próprio; mapa © OpenStreetMap, OpenMapTiles",
-    "sha256": "a27e3ffdedc104fc734adb0f29885094c4edce52ef55e90e35e03f8635a5bacb"
+    "sha256": "963d6cb7c819b79f70cd828b87baf695ef661f9cf6625bc4c493750d39923d7d"
   },
   "rastro/icone.svg": {
     "license": "próprio",
@@ -81,10 +85,10 @@
   },
   "rastro/index.html": {
     "license": "próprio",
-    "sha256": "3a86910404aa8f3567adabadb0ed79c60e4c9a90fcd360d99780e79e18ff977c"
+    "sha256": "38d5d8ac948e5bde8cf52bc4ddbe861bfe4d6b0d5aa1d1fb21b1d6bfd164dc87"
   },
   "rastro/licencas.txt": {
     "license": "avisos",
-    "sha256": "2d2b607273c808b66b94586ab8e4408ab60c276581ab327f125467f08f17813f"
+    "sha256": "1e89639d2316ba60d9a149f65fc58fdfd3addf912031cdf9a2531c98268a24bc"
   }
 }

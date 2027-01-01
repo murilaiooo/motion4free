@@ -1,3 +1,12 @@
+## 0.50.0 | Rastro: traço pelas ruas, um dia só e números
+
+- Só o Rastro (`/rastro/`) mudou. O traço segue as ruas: o encaixe é calculado no aparelho, com a malha viária dos blocos do OpenFreeMap, sem serviço de rotas. Trecho sem rua por perto, voo, trem e barco continuam como estavam.
+- O trajeto atual fica forte, o antigo fino, e ruas repetidas escurecem. O enquadramento deixa o trajeto fora dos textos, e nenhum nome do mapa entra embaixo deles nem sai cortado na borda.
+- Novo modo de um dia: calendário, lista de trajetos com horário, cor própria e liga/desliga.
+- Opções em seis abas, sempre à vista no celular. Nova aba Números. O resumo final tem dados à escolha.
+- Tela de espera com contagem regressiva, porcentagem e o quadro em gravação. Tutorial revisto pela ajuda oficial do Google.
+- `/rastro/assets/*` ganhou cache no navegador. Quem abre por http vai para https, exigência do gerador de vídeo.
+
 ## 0.49.3 | Rastro: fim do vídeo mais limpo
 
 - No Rastro, o nome da última cidade sai antes de o resumo final entrar, sem textos sobrepostos.
